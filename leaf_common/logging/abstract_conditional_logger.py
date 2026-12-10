@@ -16,6 +16,7 @@
 # END COPYRIGHT
 
 from typing import Any
+from typing import Optional
 
 from abc import ABC
 from abc import abstractmethod
@@ -43,7 +44,7 @@ class AbstractConditionalLogger(ABC):
         self.logger: Logger = logger
 
     @abstractmethod
-    def should_log(self, message: str = None, log_level: int = None) -> bool:
+    def should_log(self, message: Optional[str] = None, log_level: Optional[int] = None) -> bool:
         """
         :param message: The message to log
         :param log_level: The log level of the message

@@ -15,6 +15,7 @@
 #
 # END COPYRIGHT
 from typing import Any
+from typing import Optional
 
 from leaf_common.persistence.interface.persistence import Persistence
 
@@ -24,7 +25,7 @@ class NullPersistence(Persistence):
     Null implementation of the Persistence interface.
     """
 
-    def persist(self, obj: Any, file_reference: str = None) -> None:
+    def persist(self, obj: Any, file_reference: Optional[str] = None) -> None:
         """
         Persists object passed in.
 
@@ -32,14 +33,14 @@ class NullPersistence(Persistence):
         :param file_reference: Ignored
         """
 
-    def restore(self, file_reference: str = None) -> Any:
+    def restore(self, file_reference: Optional[str] = None) -> Any:
         """
         :param file_reference: Ignored
         :return: a restored instance of a previously persisted object
         """
         return None
 
-    def get_file_reference(self, file_reference: str = None) -> str:
+    def get_file_reference(self, file_reference: Optional[str] = None) -> str:
         """
         Gets the full file reference of the entity to persist or restore.
 

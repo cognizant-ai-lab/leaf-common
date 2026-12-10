@@ -16,6 +16,7 @@
 # END COPYRIGHT
 from typing import Any
 from typing import IO
+from typing import Optional
 
 import io
 import os
@@ -42,7 +43,7 @@ class AbstractPersistence(Persistence):
         get_serialization_format()
     """
 
-    def __init__(self, persistence_mechanism: PersistenceMechanism, use_file_extension: str = None) -> None:
+    def __init__(self, persistence_mechanism: PersistenceMechanism, use_file_extension: Optional[str] = None) -> None:
         """
         Constructor
 
@@ -65,7 +66,7 @@ class AbstractPersistence(Persistence):
         """
         raise NotImplementedError
 
-    def persist(self, obj: Any, file_reference: str = None) -> str:
+    def persist(self, obj: Any, file_reference: Optional[str] = None) -> str:
         """
         Persists the object passed in.
 
@@ -94,7 +95,7 @@ class AbstractPersistence(Persistence):
                                              file_reference=file_reference)
         return path
 
-    def restore(self, file_reference: str = None) -> Any:
+    def restore(self, file_reference: Optional[str] = None) -> Any:
         """
         :param file_reference: An optional file reference string to override
                 any file settings fixed at construct time. Default of None
@@ -136,7 +137,7 @@ class AbstractPersistence(Persistence):
 
         return previous_state
 
-    def get_file_reference(self, file_reference: str = None) -> str:
+    def get_file_reference(self, file_reference: Optional[str] = None) -> str:
         """
         :param file_reference: An optional file reference string to override
                 any file settings fixed at construct time. Default of None

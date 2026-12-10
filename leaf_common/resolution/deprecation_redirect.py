@@ -18,6 +18,7 @@
 from typing import Any
 from typing import Dict
 from typing import List
+from typing import Optional
 from typing import Set
 from typing import Type
 
@@ -41,7 +42,8 @@ class DeprecationRedirect:
     deprecation warnings from there.
     """
 
-    def __init__(self, module_name: str, old_class_to_new_class: Dict[str, str], next_version: str = None) -> None:
+    def __init__(self, module_name: str, old_class_to_new_class: Dict[str, str],
+                 next_version: Optional[str] = None) -> None:
         """
         Constructor
 

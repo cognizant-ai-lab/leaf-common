@@ -18,6 +18,7 @@
 from typing import Any
 from typing import IO
 from typing import List
+from typing import Optional
 
 from os.path import join
 
@@ -52,16 +53,16 @@ class AbstractPersistenceMechanism(PersistenceMechanism):
         self._must_exist: bool = must_exist
 
     def open_source_for_read(self, read_to_fileobj: IO,
-                             file_extension_provider: FileExtensionProvider = None,
-                             file_reference: str = None) -> Any:
+                             file_extension_provider: Optional[FileExtensionProvider] = None,
+                             file_reference: Optional[str] = None) -> Any:
         """
         See PersistenceMechanism.open_source_for_read() for details.
         """
         raise NotImplementedError
 
     def open_dest_for_write(self, send_from_fileobj: IO,
-                            file_extension_provider: FileExtensionProvider = None,
-                            file_reference: str = None) -> IO:
+                            file_extension_provider: Optional[FileExtensionProvider] = None,
+                            file_reference: Optional[str] = None) -> IO:
         """
         See PersistenceMechanism.open_source_for_read() for details.
         """
@@ -74,7 +75,8 @@ class AbstractPersistenceMechanism(PersistenceMechanism):
         """
         return self._must_exist
 
-    def get_path(self, file_extension_provider: FileExtensionProvider = None, file_reference: str = None) -> str:
+    def get_path(self, file_extension_provider: Optional[FileExtensionProvider] = None,
+                 file_reference: Optional[str] = None) -> str:
         """
         :param file_extension_provider:
                 An implementation of the FileExtensionProvider interface

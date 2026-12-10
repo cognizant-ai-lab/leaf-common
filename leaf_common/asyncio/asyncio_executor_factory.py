@@ -16,6 +16,7 @@
 # END COPYRIGHT
 
 from typing import Any
+from typing import Optional
 
 from leaf_common.asyncio.asyncio_executor_pool import AsyncioExecutorPool
 from leaf_common.asyncio.asyncio_executor_types import AsyncioExecutorTypes
@@ -70,7 +71,7 @@ class AsyncioExecutorFactory():
                     *,
                     idle_timeout_seconds: float = AsyncioExecutorPool.DEFAULT_IDLE_TIMEOUT_SECONDS,
                     gc_sweep_interval_seconds: float = AsyncioExecutorPool.DEFAULT_GC_SWEEP_INTERVAL_SECONDS,
-                    max_workers: int = None) -> Any:
+                    max_workers: Optional[int] = None) -> Any:
         """
         Create a pool that hands out executors of the requested type.
 

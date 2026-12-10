@@ -16,6 +16,7 @@
 # END COPYRIGHT
 
 from typing import Dict
+from typing import Optional
 
 from logging import NOTSET
 from threading import Lock
@@ -44,7 +45,7 @@ class LogOnce(AbstractConditionalLogger):
     SEEN_LOGGING_SIGNATURES_LOCK: Lock = Lock()
 
     @override
-    def should_log(self, message: str = None, log_level: int = None) -> bool:
+    def should_log(self, message: Optional[str] = None, log_level: Optional[int] = None) -> bool:
         """
         Records the message signature as seen.
 

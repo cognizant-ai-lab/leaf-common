@@ -19,6 +19,7 @@ import asyncio
 import contextvars
 from typing import Any
 from typing import Dict
+from typing import Optional
 from unittest import IsolatedAsyncioTestCase
 
 from leaf_common.asyncio.shared_loop_asyncio_executor import SharedLoopAsyncioExecutor
@@ -34,8 +35,8 @@ class NotATask(asyncio.Future):
     because create_task() calls it after the factory returns.
     """
 
-    def __init__(self, coro: Any, *, loop: asyncio.AbstractEventLoop = None,
-                 context: contextvars.Context = None):
+    def __init__(self, coro: Any, *, loop: Optional[asyncio.AbstractEventLoop] = None,
+                 context: Optional[contextvars.Context] = None):
         """
         Constructor
 

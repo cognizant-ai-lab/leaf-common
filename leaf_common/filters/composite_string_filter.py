@@ -15,6 +15,7 @@
 #
 # END COPYRIGHT
 from typing import List
+from typing import Optional
 
 from leaf_common.filters.string_filter import StringFilter
 
@@ -25,7 +26,7 @@ class CompositeStringFilter(StringFilter):
     multiple string filter operations in a certain order
     """
 
-    def __init__(self, filters: List[StringFilter] = None) -> None:
+    def __init__(self, filters: Optional[List[StringFilter]] = None) -> None:
         """
         Constructor
 

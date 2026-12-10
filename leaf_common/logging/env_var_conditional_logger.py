@@ -15,6 +15,8 @@
 #
 # END COPYRIGHT
 
+from typing import Optional
+
 from logging import Logger
 from typing_extensions import override
 
@@ -38,7 +40,7 @@ class EnvVarConditionalLogger(AbstractConditionalLogger):
         self._should_log: bool = EnvironmentUtil.getenv(env_var, "true").lower() == "true"
 
     @override
-    def should_log(self, message: str = None, log_level: int = None) -> bool:
+    def should_log(self, message: Optional[str] = None, log_level: Optional[int] = None) -> bool:
         """
         :param message: The message to log
         :param log_level: The log level of the message

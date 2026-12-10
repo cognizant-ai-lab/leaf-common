@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 from typing import List
+from typing import Optional
 from typing import Tuple
 from typing import Type
 
@@ -36,7 +37,7 @@ class ProfilingLock:
 
     INITIAL_STATE: str = "waiting for lock"
 
-    def __init__(self, name: str, lock_in: Lock = None) -> None:
+    def __init__(self, name: str, lock_in: Optional[Lock] = None) -> None:
         """
         Constructor
 
@@ -69,7 +70,7 @@ class ProfilingLock:
         self.release()
         return False
 
-    def acquire(self, stats: List[Tuple[str, float]] = None) -> None:
+    def acquire(self, stats: Optional[List[Tuple[str, float]]] = None) -> None:
         """
         Acquire the lock
         """
@@ -80,7 +81,7 @@ class ProfilingLock:
         self.add_stat("acquired lock", stats)
         self.stats_in_play = stats
 
-    def add_stat(self, key: str, stats: List[Tuple[str, float]] = None) -> None:
+    def add_stat(self, key: str, stats: Optional[List[Tuple[str, float]]] = None) -> None:
         """
         Add a stat to the lock
         """

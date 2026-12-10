@@ -16,6 +16,7 @@
 # END COPYRIGHT
 from typing import Any
 from typing import List
+from typing import Optional
 
 from leaf_common.persistence.interface.persistor import Persistor
 from leaf_common.persistence.interface.restorer import Restorer
@@ -30,7 +31,7 @@ class Persistence(Persistor, Restorer, FileExtensionProvider):
     How and where entities are persisted are left as implementation details.
     """
 
-    def persist(self, obj: object, file_reference: str = None) -> Any:
+    def persist(self, obj: object, file_reference: Optional[str] = None) -> Any:
         """
         Persists the object passed in.
 
@@ -42,7 +43,7 @@ class Persistence(Persistor, Restorer, FileExtensionProvider):
         """
         raise NotImplementedError
 
-    def restore(self, file_reference: str = None) -> Any:
+    def restore(self, file_reference: Optional[str] = None) -> Any:
         """
         :param file_reference: The file reference to use when restoring.
                 Default is None, implying the file reference is up to the
@@ -51,7 +52,7 @@ class Persistence(Persistor, Restorer, FileExtensionProvider):
         """
         raise NotImplementedError
 
-    def get_file_reference(self, file_reference: str = None) -> str:
+    def get_file_reference(self, file_reference: Optional[str] = None) -> str:
         """
         Gets the full file reference of the entity to persist or restore.
 

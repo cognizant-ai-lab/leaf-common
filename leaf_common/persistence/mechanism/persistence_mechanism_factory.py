@@ -14,6 +14,8 @@
 # limitations under the License.
 #
 # END COPYRIGHT
+from typing import Optional
+
 from logging import getLogger
 from logging import Logger
 
@@ -60,8 +62,8 @@ class PersistenceMechanismFactory():
         self.fallback: str = PersistenceMechanisms.NULL
 
     def create_persistence_mechanism(self, folder: str, base_name: str,
-                                     persistence_mechanism: str = None,
-                                     must_exist: bool = None) -> PersistenceMechanism:
+                                     persistence_mechanism: Optional[str] = None,
+                                     must_exist: Optional[bool] = None) -> PersistenceMechanism:
         """
         :param folder: Directory/Folder of where the persisted
                     file should reside.

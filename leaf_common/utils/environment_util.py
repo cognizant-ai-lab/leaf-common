@@ -16,6 +16,7 @@
 # END COPYRIGHT
 
 from os import environ
+from typing import Optional
 
 
 class EnvironmentUtil():
@@ -24,7 +25,7 @@ class EnvironmentUtil():
     """
 
     @staticmethod
-    def getenv(env_key: str, default_value: str = None) -> str:
+    def getenv(env_key: str, default_value: Optional[str] = None) -> str:
         """
         :param env_key: The os.environ key whose value should be gotten
         :param default_value: default value when the key is not present

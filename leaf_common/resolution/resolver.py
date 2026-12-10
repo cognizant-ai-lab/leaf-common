@@ -17,6 +17,7 @@
 
 from typing import Any
 from typing import List
+from typing import Optional
 from typing import Type
 from typing import Union
 from types import ModuleType
@@ -33,7 +34,7 @@ class Resolver():
     where the module might be found in one of many packages.
     """
 
-    def __init__(self, packages: List[str] = None) -> None:
+    def __init__(self, packages: Optional[List[str]] = None) -> None:
         """
         :param packages: The list of packages to search
         """
@@ -41,11 +42,11 @@ class Resolver():
         self.packages: List[str] = packages
 
     # pylint: disable=too-many-positional-arguments,too-many-arguments
-    def resolve_class_in_module(self, class_name: str = None,       # noqa: C901
-                                module_name: str = None,
+    def resolve_class_in_module(self, class_name: Optional[str] = None,       # noqa: C901
+                                module_name: Optional[str] = None,
                                 raise_if_not_found: bool = True,
                                 verbose: bool = False,
-                                install_if_missing: str = None,
+                                install_if_missing: Optional[str] = None,
                                 surface_import_errors: bool = False) -> Union[Type[Any], ModuleType]:
         """
         :param class_name: The name of the class we are looking for.
@@ -101,7 +102,7 @@ class Resolver():
         return my_class
 
     def _find_module(self, use_module_name: str, messages: List[str],
-                     install_if_missing: str = None, surface_import_errors: bool = False) -> Any:
+                     install_if_missing: Optional[str] = None, surface_import_errors: bool = False) -> Any:
         """
         Searches for a module by name, trying each configured package in turn.
         Also tries the module name as a top-level module if packages are configured.
@@ -139,7 +140,7 @@ class Resolver():
         return None
 
     def try_to_import_module(self, module: str, messages: List[str],           # noqa: C901
-                             install_if_missing: str = None, surface_import_errors: bool = False) -> Any:
+                             install_if_missing: Optional[str] = None, surface_import_errors: bool = False) -> Any:
         """
         Makes a single attempt to load a module
 

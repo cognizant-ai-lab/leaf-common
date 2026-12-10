@@ -16,6 +16,7 @@
 # END COPYRIGHT
 from typing import Any
 from typing import Dict
+from typing import Optional
 from typing import Union
 
 from inspect import getfile
@@ -48,12 +49,12 @@ class LoggingSetup():
     def __init__(self, default_log_config_dir: str = ".",
                  default_log_config_file: str = "logging.json",
                  default_log_level: str = "DEBUG",
-                 log_config_env: str = None,
-                 log_level_env: str = None,
-                 log_file: str = None,
-                 logging_config: Union[str, Dict[str, Any]] = None,
+                 log_config_env: Optional[str] = None,
+                 log_level_env: Optional[str] = None,
+                 log_file: Optional[str] = None,
+                 logging_config: Optional[Union[str, Dict[str, Any]]] = None,
                  source_anchor: Any = None,
-                 default_logger_name: str = None) -> None:
+                 default_logger_name: Optional[str] = None) -> None:
         """
         Constructor.
 
@@ -251,8 +252,8 @@ class LoggingSetup():
         return absolute_file_path
 
     @staticmethod
-    def setup_extra_logging_fields(metadata_dict: Dict[str, Any] = None,
-                                   extra_logging_fields: Dict[str, str] = None) -> None:
+    def setup_extra_logging_fields(metadata_dict: Optional[Dict[str, Any]] = None,
+                                   extra_logging_fields: Optional[Dict[str, str]] = None) -> None:
         """
         Sets up extra thread-specific fields to be logged with each
         log message.
@@ -298,10 +299,10 @@ class LoggingSetup():
     # pylint: disable=too-many-arguments,too-many-positional-arguments
     def setup_logging(server_name_for_logs: str,
                       default_log_dir: str = ".",
-                      log_config_env: str = None,
-                      log_level_env: str = None,
-                      extra_logging_fields_defaults: Dict[str, str] = None,
-                      logging_config: Dict[str, Any] = None) -> None:
+                      log_config_env: Optional[str] = None,
+                      log_level_env: Optional[str] = None,
+                      extra_logging_fields_defaults: Optional[Dict[str, str]] = None,
+                      logging_config: Optional[Dict[str, Any]] = None) -> None:
         """
         Setup logging to be used by ServerLifeTime
         """

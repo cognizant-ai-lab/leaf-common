@@ -18,6 +18,7 @@
 from typing import Any
 from typing import Dict
 from typing import IO
+from typing import Optional
 
 from io import BytesIO
 from json import dumps
@@ -36,7 +37,8 @@ class JsonSerializationFormat(SerializationFormat):
     JSON Serializer and a Deserializer implementations under one roof.
     """
 
-    def __init__(self, reference_pruner: ReferencePruner = None, dictionary_converter: DictionaryConverter = None,
+    def __init__(self, reference_pruner: Optional[ReferencePruner] = None,
+                 dictionary_converter: Optional[DictionaryConverter] = None,
                  pretty: bool = True) -> None:
         """
         Constructor.
