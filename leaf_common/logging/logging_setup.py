@@ -53,7 +53,7 @@ class LoggingSetup():
                  log_level_env: Optional[str] = None,
                  log_file: Optional[str] = None,
                  logging_config: Optional[Union[str, Dict[str, Any]]] = None,
-                 source_anchor: Optional[Any] = None,
+                 source_anchor: Any = None,
                  default_logger_name: Optional[str] = None) -> None:
         """
         Constructor.
@@ -228,7 +228,7 @@ class LoggingSetup():
         return config
 
     @classmethod
-    def get_absolute_source_file_path(cls, relative_filepath: str, source_anchor: Optional[Any] = None) -> str:
+    def get_absolute_source_file_path(cls, relative_filepath: str, source_anchor: Any = None) -> str:
         """
         :param relative_filepath: The filepath relative to the source file
                 for this class

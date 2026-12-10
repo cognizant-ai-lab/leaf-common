@@ -38,7 +38,7 @@ class AsyncToSyncGenerator:
     def __init__(self, asyncio_executor: AsyncioExecutor,
                  submitter_id: Optional[str] = None,
                  generated_type: Type[Any] = Any,
-                 keep_alive_result: Optional[Any] = None,
+                 keep_alive_result: Any = None,
                  keep_alive_timeout_seconds: float = 0.0,
                  poll_seconds: float = 0.1,
                  umbrella_timeout: Optional[Timeout] = None) -> None:

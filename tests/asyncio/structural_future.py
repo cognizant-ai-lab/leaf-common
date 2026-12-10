@@ -17,7 +17,6 @@
 
 from typing import Any
 from typing import Callable
-from typing import Optional
 
 import asyncio
 
@@ -70,7 +69,7 @@ class StructuralFuture:
     # msg is part of the Future protocol's signature; this stand-in
     # ignores it.
     # pylint: disable=unused-argument
-    def cancel(self, msg: Optional[Any] = None) -> bool:
+    def cancel(self, msg: Any = None) -> bool:
         """
         Cancel the inner Future, recording that this was asked for.
 
@@ -103,7 +102,7 @@ class StructuralFuture:
     # context is part of the Future protocol's signature; this stand-in
     # has no use for it.
     # pylint: disable=unused-argument
-    def add_done_callback(self, callback: Callable, *, context: Optional[Any] = None) -> None:
+    def add_done_callback(self, callback: Callable, *, context: Any = None) -> None:
         """
         Register a callback, handing it this object rather than the inner one.
 

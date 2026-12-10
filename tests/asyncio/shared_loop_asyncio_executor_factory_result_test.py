@@ -74,7 +74,7 @@ class NotATask(asyncio.Future):
 
     # msg is part of Future.cancel()'s signature; this stand-in ignores it.
     # pylint: disable=unused-argument
-    def cancel(self, msg: Optional[Any] = None) -> bool:
+    def cancel(self, msg: Any = None) -> bool:
         """
         Request cancellation of the inner task.
 
