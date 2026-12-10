@@ -60,3 +60,11 @@ Repository = "https://github.com/cognizant-ai-lab/leaf-common"
 Documentation = "https://github.com/cognizant-ai-lab/leaf-common#readme"
 # If we move issue tracking to github
 # Issues = "https://github.com/cognizant-ai-lab/leaf-common/issues"
+
+[tool.mypy]
+python_version = "3.12"
+
+[[tool.mypy.overrides]]
+# These libraries ship no type hints.
+module = ["boto3", "botocore.*", "objsize", "pyhocon", "pytz", "deprecated.*"]
+ignore_missing_imports = true

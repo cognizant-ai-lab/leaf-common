@@ -12,6 +12,7 @@ pytest-cov==5.0.0
 # Code analysis
 flake8==7.3.0
 pylint==4.0.9
+mypy==2.4.1
 
 # Packaging
 build
