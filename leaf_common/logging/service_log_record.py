@@ -18,6 +18,7 @@
 from typing import Any
 from typing import Callable
 from typing import Dict
+from typing import Optional
 
 from copy import copy
 from logging import getLogRecordFactory
@@ -85,7 +86,7 @@ class ServiceLogRecord():
     level.  They can be anything the client code wants.
     """
 
-    def __init__(self, logging_fields_dict: Dict[str, Any] = None) -> None:
+    def __init__(self, logging_fields_dict: Optional[Dict[str, Any]] = None) -> None:
         """
         Constructor.
 
@@ -112,7 +113,7 @@ class ServiceLogRecord():
         thread_dict[_SERVICE_LOGGING_FIELDS_KEY] = self.thread_local_dict
 
     @classmethod
-    def set_up_record_factory(cls, default_extra_logging_fields: Dict[str, Any] = None) -> None:
+    def set_up_record_factory(cls, default_extra_logging_fields: Optional[Dict[str, Any]] = None) -> None:
         """
         Called early on in the lifetime of a service to redirect the standard
         Python LogRecord creation to our _record_factory() call at the top

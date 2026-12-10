@@ -17,6 +17,7 @@
 from typing import Any
 from typing import IO
 from typing import List
+from typing import Optional
 
 import io
 import os
@@ -41,7 +42,7 @@ class SimpleFilePersistence(Persistence):
         """
         self.serialization_format: SerializationFormat = serialization_format
 
-    def persist(self, obj: object, file_reference: str = None) -> str:
+    def persist(self, obj: object, file_reference: Optional[str] = None) -> str:
         """
         Persists the object passed in.
 
@@ -61,7 +62,7 @@ class SimpleFilePersistence(Persistence):
 
         return file_name
 
-    def restore(self, file_reference: str = None) -> Any:
+    def restore(self, file_reference: Optional[str] = None) -> Any:
         """
         :param file_reference: The file reference to use when restoring.
         :return: an object from some persisted store
@@ -84,7 +85,7 @@ class SimpleFilePersistence(Persistence):
 
         return obj
 
-    def get_file_reference(self, file_reference: str = None) -> str:
+    def get_file_reference(self, file_reference: Optional[str] = None) -> str:
         """
         Gets the full file reference of the entity to persist or restore.
 

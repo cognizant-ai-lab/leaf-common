@@ -17,6 +17,7 @@
 
 from typing import Any
 from typing import List
+from typing import Optional
 
 import re
 
@@ -43,7 +44,7 @@ class ListParser(Parser):
 
     DEFAULT_DELIMITER: str = "[, ]"
 
-    def __init__(self, delimiter_regex: str = None, type_parser: Parser = None) -> None:
+    def __init__(self, delimiter_regex: Optional[str] = None, type_parser: Optional[Parser] = None) -> None:
         """
         Constructor.
 

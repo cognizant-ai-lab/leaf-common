@@ -84,7 +84,7 @@ class AsyncioExecutorPool:
     def __init__(self, reuse_mode: bool = True, *,
                  idle_timeout_seconds: float = DEFAULT_IDLE_TIMEOUT_SECONDS,
                  gc_sweep_interval_seconds: float = DEFAULT_GC_SWEEP_INTERVAL_SECONDS,
-                 max_workers: int = None) -> None:
+                 max_workers: Optional[int] = None) -> None:
         """
         Constructor.
         :param reuse_mode: True, if requested executor instances

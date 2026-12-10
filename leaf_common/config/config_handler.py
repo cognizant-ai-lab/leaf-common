@@ -16,6 +16,7 @@
 # END COPYRIGHT
 from typing import Any
 from typing import Dict
+from typing import Optional
 from typing import Union
 
 from copy import deepcopy
@@ -32,7 +33,7 @@ class ConfigHandler():
     """
 
     def import_config(self, config_source: Union[str, Dict[str, Any]],
-                      default_config: Dict[str, Any] = None,
+                      default_config: Optional[Dict[str, Any]] = None,
                       must_exist: bool = True) -> Dict[str, Any]:
         """
         Main entry point for reading config files

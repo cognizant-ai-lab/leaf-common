@@ -16,6 +16,7 @@
 # END COPYRIGHT
 
 from typing import List
+from typing import Optional
 
 from leaf_common.persistence.interface.persistor import Persistor
 
@@ -26,7 +27,7 @@ class CompositePersistor(Persistor):
     ways for the same data to be persist()-ed in an abstract manner.
     """
 
-    def __init__(self, persistors: List[Persistor] = None) -> None:
+    def __init__(self, persistors: Optional[List[Persistor]] = None) -> None:
         """
         Constructor.
 
@@ -37,7 +38,7 @@ class CompositePersistor(Persistor):
         if persistors is None:
             self._persistors = []
 
-    def persist(self, obj: object, file_reference: str = None) -> None:
+    def persist(self, obj: object, file_reference: Optional[str] = None) -> None:
         """
         Persists the object passed in.
 

@@ -16,6 +16,8 @@
 # END COPYRIGHT
 
 
+from typing import Optional
+
 from leaf_common.parsers.boolean_parser import BooleanParser
 from leaf_common.parsers.list_parser import ListParser
 
@@ -26,7 +28,7 @@ class BooleanListParser(ListParser):
     from a string.
     """
 
-    def __init__(self, delimiter_regex: str = None) -> None:
+    def __init__(self, delimiter_regex: Optional[str] = None) -> None:
         """
         Constructor
 

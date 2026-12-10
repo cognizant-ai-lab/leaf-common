@@ -17,6 +17,7 @@
 from typing import Any
 from typing import AsyncIterator
 from typing import Generator
+from typing import Optional
 from typing import Type
 
 from asyncio import Future
@@ -35,12 +36,12 @@ class AsyncToSyncGenerator:
 
     # pylint: disable=too-many-arguments,too-many-positional-arguments
     def __init__(self, asyncio_executor: AsyncioExecutor,
-                 submitter_id: str = None,
+                 submitter_id: Optional[str] = None,
                  generated_type: Type[Any] = Any,
-                 keep_alive_result: Any = None,
+                 keep_alive_result: Optional[Any] = None,
                  keep_alive_timeout_seconds: float = 0.0,
                  poll_seconds: float = 0.1,
-                 umbrella_timeout: Timeout = None) -> None:
+                 umbrella_timeout: Optional[Timeout] = None) -> None:
         """
         Constructor
 

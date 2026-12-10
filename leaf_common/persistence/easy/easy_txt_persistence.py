@@ -15,6 +15,8 @@
 #
 # END COPYRIGHT
 
+from typing import Optional
+
 from leaf_common.persistence.easy.abstract_easy_persistence \
     import AbstractEasyPersistence
 from leaf_common.serialization.format.serialization_formats \
@@ -30,8 +32,8 @@ class EasyTxtPersistence(AbstractEasyPersistence):
     """
 
     # pylint: disable=too-many-arguments,too-many-positional-arguments
-    def __init__(self, base_name: str = None, folder: str = ".", must_exist: bool = False,
-                 object_type: str = "string", use_file_extension: str = None) -> None:
+    def __init__(self, base_name: Optional[str] = None, folder: str = ".", must_exist: bool = False,
+                 object_type: str = "string", use_file_extension: Optional[str] = None) -> None:
         """
         Constructor.
 

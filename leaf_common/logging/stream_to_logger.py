@@ -16,6 +16,7 @@
 # END COPYRIGHT
 
 from typing import List
+from typing import Optional
 
 from errno import EPIPE
 from logging import ERROR
@@ -115,7 +116,7 @@ class StreamToLogger(StringIO):
         return num_chars
 
     @classmethod
-    def subvert(cls, logger: Logger = None, reroute_stdout: bool = True, reroute_stderr: bool = True) -> None:
+    def subvert(cls, logger: Optional[Logger] = None, reroute_stdout: bool = True, reroute_stderr: bool = True) -> None:
         """
         Subverts stdout and stderr to separate instances of the python logger
         for this class.

@@ -18,6 +18,8 @@
 # Needed for Timeout self-typing in has_time() below
 from __future__ import annotations      # noqa: F407
 
+from typing import Optional
+
 from time import time
 
 from leaf_common.time.timeout_reached_exception import TimeoutReachedException
@@ -113,7 +115,7 @@ class Timeout:
         return new_remain
 
     @classmethod
-    def has_time(cls, interval_seconds: float, timeout: Timeout = None) -> bool:
+    def has_time(cls, interval_seconds: float, timeout: Optional[Timeout] = None) -> bool:
         """
         Helper method that allows loops to asks whether they have enough
         time, given then information in the timeout.

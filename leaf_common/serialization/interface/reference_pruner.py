@@ -16,6 +16,7 @@
 # END COPYRIGHT
 
 from typing import Any
+from typing import Optional
 
 from leaf_common.utils.interface import interface
 
@@ -40,7 +41,7 @@ class ReferencePruner():
         """
         raise NotImplementedError
 
-    def graft(self, obj: Any, graft_reference: Any = None) -> Any:
+    def graft(self, obj: Any, graft_reference: Optional[Any] = None) -> Any:
         """
         :param obj: The object to be grafted onto.
                     Can be None when no object is read in.

@@ -17,6 +17,7 @@
 
 from typing import Any
 from typing import Dict
+from typing import Optional
 
 from leaf_common.serialization.interface.dictionary_converter import DictionaryConverter
 from leaf_common.serialization.interface.reference_pruner import ReferencePruner
@@ -28,7 +29,8 @@ class ConversionPolicy():
     DictionaryConverter.
     """
 
-    def __init__(self, reference_pruner: ReferencePruner = None, dictionary_converter: DictionaryConverter = None,
+    def __init__(self, reference_pruner: Optional[ReferencePruner] = None,
+                 dictionary_converter: Optional[DictionaryConverter] = None,
                  pretty: bool = True) -> None:
         """
         Constructor.

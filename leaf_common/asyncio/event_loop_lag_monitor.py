@@ -24,6 +24,7 @@ from time import monotonic
 from typing import Any
 from typing import Dict
 from typing import List
+from typing import Optional
 
 
 class EventLoopLagMonitor:
@@ -41,7 +42,7 @@ class EventLoopLagMonitor:
     def __init__(self, sample_interval_seconds: float = 0.1,
                  report_every_n_samples: int = 50,
                  break_between_reports_seconds: float = 0.0,
-                 logger: Logger = None) -> None:
+                 logger: Optional[Logger] = None) -> None:
         """
         :param sample_interval_seconds: Time between samples. Smaller = finer
                                   resolution but more CPU. 0.05-0.1s is typical.

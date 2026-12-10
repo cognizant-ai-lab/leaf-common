@@ -18,6 +18,7 @@
 import asyncio
 import contextvars
 from typing import Any
+from typing import Optional
 from unittest import IsolatedAsyncioTestCase
 from unittest.mock import patch
 
@@ -44,7 +45,7 @@ class SharedLoopAsyncioExecutorContextFallbackTest(IsolatedAsyncioTestCase):
         self.loop: asyncio.AbstractEventLoop = asyncio.get_running_loop()
         self.real_create_task: Any = self.loop.create_task
 
-    def _create_task_without_context(self, coro: Any, *, name: str = None) -> asyncio.Task:
+    def _create_task_without_context(self, coro: Any, *, name: Optional[str] = None) -> asyncio.Task:
         """
         Stand in for a loop whose create_task() has no context parameter.
 

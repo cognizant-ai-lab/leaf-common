@@ -15,6 +15,8 @@
 #
 # END COPYRIGHT
 
+from typing import Optional
+
 from leaf_common.persistence.factory.abstract_persistence \
     import AbstractPersistence
 from leaf_common.persistence.interface.persistence_mechanism \
@@ -31,7 +33,7 @@ class TextPersistence(AbstractPersistence):
     saves text data of an object via some persistence mechanism.
     """
 
-    def __init__(self, persistence_mechanism: PersistenceMechanism, use_file_extension: str = None) -> None:
+    def __init__(self, persistence_mechanism: PersistenceMechanism, use_file_extension: Optional[str] = None) -> None:
         """
         Constructor
 

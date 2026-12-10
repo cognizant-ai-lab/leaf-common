@@ -17,6 +17,7 @@
 from typing import Any
 from typing import Dict
 from typing import List
+from typing import Optional
 
 from leaf_common.serialization.interface.dictionary_converter \
     import DictionaryConverter
@@ -30,7 +31,7 @@ class RedactorDictionaryConverter(DictionaryConverter):
 
     def __init__(self,
                  redacted_value: str = "<redacted>",
-                 unsafe_key_fragments: List[str] = None) -> None:
+                 unsafe_key_fragments: Optional[List[str]] = None) -> None:
         """
         Constructor
 

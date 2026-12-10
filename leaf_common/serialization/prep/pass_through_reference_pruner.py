@@ -16,6 +16,7 @@
 # END COPYRIGHT
 
 from typing import Any
+from typing import Optional
 
 from leaf_common.serialization.interface.reference_pruner \
     import ReferencePruner
@@ -34,7 +35,7 @@ class PassThroughReferencePruner(ReferencePruner):
         """
         return obj
 
-    def graft(self, obj: Any, graft_reference: Any = None) -> Any:
+    def graft(self, obj: Any, graft_reference: Optional[Any] = None) -> Any:
         """
         :param obj: The object to be grafted onto
         :param graft_reference: the graft reference to be used for grafting

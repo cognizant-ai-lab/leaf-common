@@ -15,6 +15,8 @@
 #
 # END COPYRIGHT
 
+from typing import Optional
+
 from leaf_common.persistence.factory.abstract_persistence \
     import AbstractPersistence
 from leaf_common.persistence.interface.persistence_mechanism \
@@ -37,8 +39,8 @@ class JsonPersistence(AbstractPersistence):
 
     # pylint: disable=too-many-arguments,too-many-positional-arguments
     def __init__(self, persistence_mechanism: PersistenceMechanism,
-                 use_file_extension: str = None, reference_pruner: ReferencePruner = None,
-                 dictionary_converter: DictionaryConverter = None, pretty: bool = True) -> None:
+                 use_file_extension: Optional[str] = None, reference_pruner: Optional[ReferencePruner] = None,
+                 dictionary_converter: Optional[DictionaryConverter] = None, pretty: bool = True) -> None:
         """
         Constructor
 

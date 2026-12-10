@@ -17,6 +17,7 @@
 
 from typing import Any
 from typing import List
+from typing import Optional
 from typing import Tuple
 from typing import Type
 
@@ -129,7 +130,7 @@ class ResolverUtil:
     @staticmethod
     def create_type(fully_qualified_name: str,
                     raise_if_not_found: bool = True,
-                    install_if_missing: str = None) -> Type[Any]:
+                    install_if_missing: Optional[str] = None) -> Type[Any]:
         """
         :param fully_qualified_name: The fully qualified name of the class to create
         :param raise_if_not_found: Raise an exception if the class is not found when True.

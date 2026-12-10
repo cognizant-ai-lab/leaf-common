@@ -15,6 +15,7 @@
 #
 # END COPYRIGHT
 from typing import Any
+from typing import Optional
 
 
 class Persistor():
@@ -23,7 +24,7 @@ class Persistor():
     to some storage like a file, a database or S3.
     """
 
-    def persist(self, obj: object, file_reference: str = None) -> Any:
+    def persist(self, obj: object, file_reference: Optional[str] = None) -> Any:
         """
         Persists the object passed in.
 

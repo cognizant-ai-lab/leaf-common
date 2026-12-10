@@ -15,6 +15,7 @@
 #
 # END COPYRIGHT
 
+from typing import Optional
 from typing import Tuple
 
 from os import path
@@ -30,8 +31,8 @@ class ReferenceHelper():
     """
 
     @classmethod
-    def get_components(cls, full_ref: str = None, folder: str = ".",
-                       base_name: str = None, file_extension: str = None) -> Tuple[str, str, str]:
+    def get_components(cls, full_ref: Optional[str] = None, folder: str = ".",
+                       base_name: Optional[str] = None, file_extension: Optional[str] = None) -> Tuple[str, str, str]:
         """
         :return: a triple of folder, basename and file extension to use
         """

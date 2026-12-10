@@ -17,6 +17,7 @@
 
 from typing import Any
 from typing import Dict
+from typing import Optional
 
 from leaf_common.parsers.field_extractor import FieldExtractor
 
@@ -37,7 +38,7 @@ class DictionaryExtractor():
         self.delimiter: str = delimiter
         self.extractor: FieldExtractor = FieldExtractor()
 
-    def get(self, field_name: str, default_value: Any = None) -> Any:
+    def get(self, field_name: str, default_value: Optional[Any] = None) -> Any:
         """
         :param field_name: the fully specified field name.
         :param default_value: a default value if the field is not found.

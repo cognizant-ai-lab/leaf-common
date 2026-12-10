@@ -15,6 +15,7 @@
 #
 # END COPYRIGHT
 
+from typing import Optional
 from typing import Tuple
 
 from logging import getLogger
@@ -51,8 +52,8 @@ class PersistenceFactory():
 
     # pylint: disable=too-many-arguments,too-many-positional-arguments
     def __init__(self, bucket_base: str = "", key_base: str = "", object_type: str = "object",
-                 reference_pruner: ReferencePruner = None,
-                 dictionary_converter: DictionaryConverter = None) -> None:
+                 reference_pruner: Optional[ReferencePruner] = None,
+                 dictionary_converter: Optional[DictionaryConverter] = None) -> None:
         """
         Constructor.
 
@@ -78,11 +79,11 @@ class PersistenceFactory():
 
     # pylint: disable=too-many-arguments,too-many-positional-arguments
     def create_persistence(self, persist_dir: str, persist_file: str,
-                           serialization_format: str = None,
-                           persistence_mechanism: str = None,
+                           serialization_format: Optional[str] = None,
+                           persistence_mechanism: Optional[str] = None,
                            must_exist: bool = True,
-                           use_file_extension: str = None,
-                           full_ref: str = None) -> Persistence:
+                           use_file_extension: Optional[str] = None,
+                           full_ref: Optional[str] = None) -> Persistence:
         """
         :param persist_dir: Directory/Folder of where the persisted
                     file should reside.

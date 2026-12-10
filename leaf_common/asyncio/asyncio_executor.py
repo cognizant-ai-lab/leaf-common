@@ -19,6 +19,7 @@ from typing import Awaitable
 from typing import Callable
 from typing import Dict
 from typing import List
+from typing import Optional
 from typing import Set
 from typing import Tuple
 
@@ -63,7 +64,7 @@ class AsyncioExecutor(TaskExecutor):
     """
 
     # pylint: disable=too-many-instance-attributes
-    def __init__(self, max_workers: int = None) -> None:
+    def __init__(self, max_workers: Optional[int] = None) -> None:
         """
         Constructor
         """

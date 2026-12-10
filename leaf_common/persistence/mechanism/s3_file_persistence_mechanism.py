@@ -16,6 +16,7 @@
 # END COPYRIGHT
 from typing import Any
 from typing import IO
+from typing import Optional
 
 from logging import getLogger
 from logging import INFO
@@ -53,8 +54,8 @@ class S3FilePersistenceMechanism(AbstractPersistenceMechanism):
         self.key_base: str = key_base
 
     def open_source_for_read(self, read_to_fileobj: IO,
-                             file_extension_provider: FileExtensionProvider = None,
-                             file_reference: str = None) -> Any:
+                             file_extension_provider: Optional[FileExtensionProvider] = None,
+                             file_reference: Optional[str] = None) -> Any:
         """
         :param read_to_fileobj: A fileobj into which we will put all data
                             read in from the persisted instance.
@@ -116,8 +117,8 @@ class S3FilePersistenceMechanism(AbstractPersistenceMechanism):
         return return_fileobj
 
     def open_dest_for_write(self, send_from_fileobj: IO,
-                            file_extension_provider: FileExtensionProvider = None,
-                            file_reference: str = None) -> IO:
+                            file_extension_provider: Optional[FileExtensionProvider] = None,
+                            file_reference: Optional[str] = None) -> IO:
         """
         :param send_from_fileobj: A fileobj from which we will get all data
                             written out to the persisted instance.
@@ -144,7 +145,7 @@ class S3FilePersistenceMechanism(AbstractPersistenceMechanism):
 
         return retval
 
-    def get_key_name(self, file_extension_provider: FileExtensionProvider, file_reference: str = None) -> str:
+    def get_key_name(self, file_extension_provider: FileExtensionProvider, file_reference: Optional[str] = None) -> str:
         """
         :param file_extension_provider:
                 An implementation of the FileExtensionProvider interface

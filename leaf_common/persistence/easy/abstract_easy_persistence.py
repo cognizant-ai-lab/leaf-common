@@ -17,6 +17,7 @@
 
 from typing import Any
 from typing import List
+from typing import Optional
 
 from leaf_common.persistence.factory.persistence_factory import PersistenceFactory
 from leaf_common.persistence.interface.persistence import Persistence
@@ -37,9 +38,9 @@ class AbstractEasyPersistence(Persistence):
     # Tied for Public Enemy #2 for too-many-arguments
     # pylint: disable=too-many-arguments,too-many-positional-arguments
     def __init__(self, serialization_format: str,
-                 base_name: str = None, folder: str = ".", must_exist: bool = False,
-                 object_type: str = "dict", dictionary_converter: DictionaryConverter = None,
-                 use_file_extension: str = None, full_ref: str = None,
+                 base_name: Optional[str] = None, folder: str = ".", must_exist: bool = False,
+                 object_type: str = "dict", dictionary_converter: Optional[DictionaryConverter] = None,
+                 use_file_extension: Optional[str] = None, full_ref: Optional[str] = None,
                  persistence_mechanism: str = PersistenceMechanisms.LOCAL) -> None:
         """
         Constructor.
@@ -87,7 +88,7 @@ class AbstractEasyPersistence(Persistence):
                                                                    use_file_extension=use_file_extension,
                                                                    full_ref=full_ref)
 
-    def persist(self, obj: Any, file_reference: str = None) -> Any:
+    def persist(self, obj: Any, file_reference: Optional[str] = None) -> Any:
         """
         Persists the object passed in.
 
@@ -99,7 +100,7 @@ class AbstractEasyPersistence(Persistence):
         """
         return self.persistence.persist(obj, file_reference)
 
-    def restore(self, file_reference: str = None) -> Any:
+    def restore(self, file_reference: Optional[str] = None) -> Any:
         """
         :param file_reference: An optional file reference string to override
                 any file settings fixed at construct time. Default of None
@@ -112,7 +113,7 @@ class AbstractEasyPersistence(Persistence):
         obj: Any = self.persistence.restore(file_reference)
         return obj
 
-    def get_file_reference(self, file_reference: str = None) -> str:
+    def get_file_reference(self, file_reference: Optional[str] = None) -> str:
         """
         :param file_reference: An optional file reference string to override
                 any file settings fixed at construct time. Default of None

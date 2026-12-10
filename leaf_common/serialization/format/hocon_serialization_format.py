@@ -18,6 +18,7 @@
 from typing import Any
 from typing import Dict
 from typing import IO
+from typing import Optional
 
 from json import dumps
 from json import loads
@@ -38,7 +39,8 @@ class HoconSerializationFormat(JsonSerializationFormat):
     With this class, hocon serialization (from_object) is just JSON.
     """
 
-    def __init__(self, reference_pruner: ReferencePruner = None, dictionary_converter: DictionaryConverter = None,
+    def __init__(self, reference_pruner: Optional[ReferencePruner] = None,
+                 dictionary_converter: Optional[DictionaryConverter] = None,
                  pretty: bool = True, sanitize_keys: bool = False) -> None:
         """
         Constructor.
@@ -65,7 +67,7 @@ class HoconSerializationFormat(JsonSerializationFormat):
                          pretty=pretty)
         self.sanitize_keys: bool = sanitize_keys
 
-    def to_object(self, fileobj: IO, basedir: str = None) -> Any:
+    def to_object(self, fileobj: IO, basedir: Optional[str] = None) -> Any:
         """
         :param fileobj: The file-like object to deserialize.
                 It is expected that the file-like object be open and be

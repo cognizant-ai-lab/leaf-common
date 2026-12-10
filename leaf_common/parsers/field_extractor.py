@@ -17,6 +17,7 @@
 from typing import Any
 from typing import Dict
 from typing import List
+from typing import Optional
 
 
 class FieldExtractor():
@@ -26,7 +27,7 @@ class FieldExtractor():
     values imply nested dictionary lookup.
     """
 
-    def get_field(self, dictionary: Dict[str, Any], field_name: str, default_value: Any = None,
+    def get_field(self, dictionary: Dict[str, Any], field_name: str, default_value: Optional[Any] = None,
                   delimiter: str = ".") -> Any:
         """
         :param dictionary: the dictionary in which the field
