@@ -219,7 +219,7 @@ class SharedLoopAsyncioExecutor(TaskExecutor):
         :param kwargs: keyword args for the callable
         :return: The owned Future for the submitted work
         """
-        future: Future[Any] = None
+        future: Optional[Future[Any]] = None
         self._check_loop()
         if isawaitable(function):
             if args or kwargs:
@@ -334,7 +334,7 @@ class SharedLoopAsyncioExecutor(TaskExecutor):
         :param context: The context the task should run in
         :return: Whatever the loop's create_task() produced
         """
-        future: Future[Any] = None
+        future: Optional[Future[Any]] = None
         if self._loop_takes_context is None:
             self._loop_takes_context = self._takes_context(self._loop.create_task)
             # Optional: get_task_factory() returns None when none is installed.
@@ -411,7 +411,7 @@ class SharedLoopAsyncioExecutor(TaskExecutor):
         root_holder: List[Future[Any]] = []
         context: Context = self._context.copy()
         context.run(self._push_owning_root, SharedLoopAsyncioExecutor._OWNING_ROOT.get(), root_holder)
-        future: Future[Any] = None
+        future: Optional[Future[Any]] = None
         try:
             # Whatever the host's task factory produced; need not be a Task.
             future = self._create_task_in_context(coroutine, name, context)
@@ -497,7 +497,7 @@ class SharedLoopAsyncioExecutor(TaskExecutor):
         :return: The task's name, or its repr when it has none
         """
         # Task.get_name() -> str. Optional: a plain Future does not have one.
-        name: str = None
+        name: Optional[str] = None
         if isinstance(future, Task):
             task: Task[Any] = future
             name = task.get_name()
@@ -705,7 +705,7 @@ class SharedLoopAsyncioExecutor(TaskExecutor):
         """
         :return: True if we are running in the executor's event loop.
         """
-        running_loop: AbstractEventLoop = None
+        running_loop: Optional[AbstractEventLoop] = None
         try:
             running_loop = get_running_loop()
         except RuntimeError:

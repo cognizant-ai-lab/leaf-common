@@ -96,7 +96,7 @@ class YamlSerializationFormat(SerializationFormat):
         :return: the deserialized object
         """
 
-        pruned_dict: Dict[str, Any] = None
+        pruned_dict: Optional[Dict[str, Any]] = None
         if fileobj is not None:
             # Load the YAML into a dictionary
             yaml: YAML = YAML(typ='safe', pure=True)

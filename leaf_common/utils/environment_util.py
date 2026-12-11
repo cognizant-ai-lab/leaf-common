@@ -31,7 +31,7 @@ class EnvironmentUtil():
         :param default_value: default value when the key is not present
         :return: The value of the environment variable which is always a string
         """
-        value: str = None
+        value: Optional[str] = None
         if env_key is None:
             return value
         value = environ.get(env_key, default_value) or default_value

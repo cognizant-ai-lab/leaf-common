@@ -78,7 +78,7 @@ class ConfigHandler():
         Performs overlay functionality
         DEF: Use DictionaryOverlay class instead.
         """
-        key: str = None
+        key: Optional[str] = None
         value: Any = None
         for key, value in source.items():
             if isinstance(value, Mapping):
@@ -111,8 +111,8 @@ class ConfigHandler():
         }
 
         # See what the filepath extension says to use
-        parser: str = None
-        file_extension: str = None
+        parser: Optional[str] = None
+        file_extension: Optional[str] = None
         for file_extension in list(file_extension_to_parser_map.keys()):
             if filepath.endswith(file_extension):
                 parser = file_extension_to_parser_map.get(file_extension)
@@ -142,7 +142,7 @@ class ConfigHandler():
                 ignored and a dictionary value of None is returned
         :return: The dictionary parsed from the config file
         """
-        config: Dict[str, Any] = None
+        config: Optional[Dict[str, Any]] = None
 
         if parser == "parse_hocon":
             config = self.parse_hocon(filepath, must_exist)

@@ -118,7 +118,7 @@ class PersistenceFactory():
                 persistence_mechanism=persistence_mechanism,
                 must_exist=must_exist)
 
-        persistence: Persistence = None
+        persistence: Optional[Persistence] = None
         if persistence_mechanism_instance is None:
             persistence = NullPersistence()
         elif use_serialization_format == SerializationFormats.HOCON:
@@ -195,7 +195,7 @@ class PersistenceFactory():
         """
 
         # Figure out the SerializationFormat specified in the fallback
-        found_serialization_format: str = None
+        found_serialization_format: Optional[str] = None
         if serialization_format is not None:
             # Match the argument against each known format, ignoring case.
             for serialization in SerializationFormats.SERIALIZATION_FORMATS:

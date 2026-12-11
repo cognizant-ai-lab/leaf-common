@@ -17,6 +17,7 @@
 from typing import Any
 from typing import Dict
 from typing import List
+from typing import Optional
 
 from leaf_common.config.config_filter import ConfigFilter
 
@@ -62,7 +63,7 @@ class ConfigFilterChain(ConfigFilter):
         filtered: Dict[str, Any] = basis_config
 
         # Go through the filter chain
-        one_filter: ConfigFilter = None
+        one_filter: Optional[ConfigFilter] = None
         for one_filter in self._filters:
             filtered = one_filter.filter_config(filtered)
 

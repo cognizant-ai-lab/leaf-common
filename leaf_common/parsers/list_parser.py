@@ -92,7 +92,7 @@ class ListParser(Parser):
         if input_obj is None:
             return value_list
 
-        split_list: List[Any] = None
+        split_list: Optional[List[Any]] = None
 
         # If the object coming in is already a list, just use it.
         if isinstance(input_obj, list):
