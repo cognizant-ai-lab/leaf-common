@@ -204,7 +204,7 @@ class AsyncioExecutorPool:
         pool_used or pool_available are NOT shut down here; callers that
         want those gone should handle them explicitly.
         """
-        gc_thread: Thread = None
+        gc_thread: Optional[Thread] = None
         with self.lock:
             gc_thread = self._gc_thread
             if gc_thread is None:

@@ -56,7 +56,7 @@ class EventLoopLagMonitor:
         self.batch_size: int = report_every_n_samples
         self.break_between_reports: float = break_between_reports_seconds
         self.logger: Logger = logger
-        self.task: Task = None
+        self.task: Optional[Task] = None
         self._samples: List[float] = []
         self.max_p50_ms: float = 0.0
         self.max_p95_ms: float = 0.0
@@ -124,7 +124,7 @@ class EventLoopLagMonitor:
         self.max_p95_ms = max(self.max_p95_ms, p95)
         mean_ms: float = fmean(samples_ms)
         max_samples_ms: float = samples_ms[0]
-        sample: float = None
+        sample: Optional[float] = None
         for sample in samples_ms:
             use_sample: float = float(sample)
             max_samples_ms = max(use_sample, max_samples_ms)

@@ -17,6 +17,7 @@
 
 from typing import Any
 from typing import Callable
+from typing import Optional
 
 from logging import CRITICAL
 from logging import DEBUG
@@ -34,7 +35,7 @@ from leaf_common.logging.message_types import METRICS
 
 
 # Set up a global variable to allow cascading of LogRecord factories
-_STRUCTURED_OLD_FACTORY: Callable[..., LogRecord] = None
+_STRUCTURED_OLD_FACTORY: Optional[Callable[..., LogRecord]] = None
 
 
 def _structured_log_record_factory(*args: Any, **kwargs: Any) -> LogRecord:
@@ -54,7 +55,7 @@ def _structured_log_record_factory(*args: Any, **kwargs: Any) -> LogRecord:
     # Use the class variable to get a handle on the old LogRecord factory
     log_record: LogRecord = _STRUCTURED_OLD_FACTORY(*args, **kwargs)
 
-    message_type: str = None
+    message_type: Optional[str] = None
 
     # Determine the MessageType we wish to store with each LogRecord
     if log_record.exc_info is not None:

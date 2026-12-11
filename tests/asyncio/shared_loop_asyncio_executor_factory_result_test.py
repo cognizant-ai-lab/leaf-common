@@ -45,7 +45,7 @@ class NotATask(asyncio.Future):
         :param context: The context create_task() forwarded, if any
         """
         super().__init__(loop=loop)
-        self._name: str = None
+        self._name: Optional[str] = None
         self._runner: asyncio.Task = asyncio.Task(coro, loop=loop, context=context)
         self._runner.add_done_callback(self._runner_done)
 
@@ -102,7 +102,7 @@ class SharedLoopAsyncioExecutorFactoryResultTest(IsolatedAsyncioTestCase):
         """
         Record that no factory has been installed yet.
         """
-        self.loop: asyncio.AbstractEventLoop = None
+        self.loop: Optional[asyncio.AbstractEventLoop] = None
 
     async def asyncSetUp(self) -> None:
         """

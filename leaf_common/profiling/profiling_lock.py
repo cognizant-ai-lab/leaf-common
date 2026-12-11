@@ -107,7 +107,7 @@ class ProfilingLock:
         Print the stats
         """
         first_time: float = 0.0
-        item: Tuple[str, float] = None
+        item: Optional[Tuple[str, float]] = None
         for item in stats:
             key: str = item[0]
             time: float = item[1]

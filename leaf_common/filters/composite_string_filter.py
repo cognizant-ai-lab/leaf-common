@@ -36,7 +36,7 @@ class CompositeStringFilter(StringFilter):
         self._filters: List[StringFilter] = []
 
         if filters is not None:
-            one_filter: StringFilter = None
+            one_filter: Optional[StringFilter] = None
             for one_filter in filters:
                 typed_filter: StringFilter = one_filter
                 self.add_filter(typed_filter)
@@ -54,7 +54,7 @@ class CompositeStringFilter(StringFilter):
         """
         accumulator: str = in_string
 
-        string_filter: StringFilter = None
+        string_filter: Optional[StringFilter] = None
         for string_filter in self._filters:
             accumulator = string_filter.filter(accumulator)
 

@@ -18,6 +18,7 @@
 from typing import Any
 from typing import IO
 from typing import List
+from typing import Optional
 
 import os
 
@@ -53,7 +54,7 @@ class ChainedSerializationFormat(SerializationFormat):
                 of the data (ala seek to the beginning).
         """
 
-        fileobj: IO = None
+        fileobj: Optional[IO] = None
 
         if len(self.forward_chain) > 0:
 
