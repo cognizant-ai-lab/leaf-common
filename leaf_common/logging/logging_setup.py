@@ -276,7 +276,7 @@ class LoggingSetup():
         # put into the logs.
         if metadata_dict is not None:
 
-            key: str = None
+            key: Optional[str] = None
             for key in extra.keys():
                 if key in ("source", "thread_name"):
                     # Pass these up. They should not be coming from

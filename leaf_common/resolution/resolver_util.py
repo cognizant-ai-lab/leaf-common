@@ -95,7 +95,7 @@ class ResolverUtil:
 
         # Extract module and class details
         packages: List[str] = []
-        module_name: str = None
+        module_name: Optional[str] = None
         if len(class_split) <= 2:
             # handles <package_name>.<ClassName>
             packages = [class_split[0]]
@@ -111,7 +111,7 @@ class ResolverUtil:
         resolver: Resolver = Resolver(packages)
 
         # Resolve the class name
-        class_reference: Type[Any] = None
+        class_reference: Optional[Type[Any]] = None
         try:
             class_reference = resolver.resolve_class_in_module(new_class_name, module_name=module_name,
                                                                surface_import_errors=surface_import_errors)

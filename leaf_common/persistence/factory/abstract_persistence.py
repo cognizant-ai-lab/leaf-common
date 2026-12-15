@@ -114,7 +114,7 @@ class AbstractPersistence(Persistence):
             source_fileobj: Any = self._mechanism.open_source_for_read(buffer_fileobj,
                                                                        file_extension_provider,
                                                                        file_reference)
-            dest_obj: IO = None
+            dest_obj: Optional[IO] = None
             if source_fileobj is not None:
 
                 # Check to see if the source_fileobj is a file-like object
@@ -156,7 +156,7 @@ class AbstractPersistence(Persistence):
         :return: The appropriate FileExtensionProvider for the context
         """
 
-        file_extension_provider: FileExtensionProvider = None
+        file_extension_provider: Optional[FileExtensionProvider] = None
         if self.use_file_extension is not None:
             file_extension_provider = OverrideFileExtensionProvider(
                 self.use_file_extension)

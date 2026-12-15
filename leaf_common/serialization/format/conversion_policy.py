@@ -65,7 +65,7 @@ class ConversionPolicy():
         if self._reference_pruner is not None:
             pruned_obj = self._reference_pruner.prune(obj)
 
-        pruned_dict: Dict[str, Any] = None
+        pruned_dict: Optional[Dict[str, Any]] = None
         if self._dictionary_converter is not None:
             pruned_dict = self._dictionary_converter.to_dict(pruned_obj)
         elif isinstance(pruned_obj, dict):

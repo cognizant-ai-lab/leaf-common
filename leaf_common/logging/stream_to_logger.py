@@ -102,7 +102,7 @@ class StreamToLogger(StringIO):
         self.last_num_lines_logged.append(num_lines)
 
         # If multiline, write each line separately with its own log message
-        line: str = None
+        line: Optional[str] = None
         for line in lines:
             line_to_write: str = line.rstrip()
             self.logger.log(self.log_level, line_to_write)

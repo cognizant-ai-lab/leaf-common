@@ -68,7 +68,7 @@ class JsonSerializationFormat(SerializationFormat):
         pruned_dict: Dict[str, Any] = self.conversion_policy.convert_from_object(obj)
 
         # See if JSON should be pretty or not
-        indent: int = None
+        indent: Optional[int] = None
         sort_keys: bool = False
         if self.conversion_policy.is_pretty():
             indent = 4
@@ -96,7 +96,7 @@ class JsonSerializationFormat(SerializationFormat):
         :return: the deserialized object
         """
 
-        pruned_dict: Dict[str, Any] = None
+        pruned_dict: Optional[Dict[str, Any]] = None
         if fileobj is not None:
             # Load the JSON into a dictionary
             pruned_dict = load(fileobj)

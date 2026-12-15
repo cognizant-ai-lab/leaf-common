@@ -70,7 +70,7 @@ class AsyncioExecutor(TaskExecutor):
         """
         super().__init__()
         self._shutdown: bool = False
-        self._thread: Thread = None
+        self._thread: Optional[Thread] = None
         # We are going to start new thread for this Executor,
         # so we need a new event loop bound to this particular thread:
         self._threadpool_executor: AsyncioThreadPoolExecutor = AsyncioThreadPoolExecutor(max_workers=max_workers)
@@ -196,7 +196,7 @@ class AsyncioExecutor(TaskExecutor):
         :param submitter_id: A string id denoting who is doing the submitting
         :return: The fully qualified name of the function, suitable for logging/tracking
         """
-        function_name: str = None
+        function_name: Optional[str] = None
         try:
             function_name = function.__qualname__  # Fully qualified name of function
         except AttributeError:
@@ -225,7 +225,7 @@ class AsyncioExecutor(TaskExecutor):
         :param args: args for the function
         :param kwargs: keyword args for the function
         """
-        task: Task = None
+        task: Optional[Task] = None
         try:
             if isawaitable(function):
                 task = self._loop.create_task(function, name=task_name)
@@ -523,7 +523,7 @@ class AsyncioExecutor(TaskExecutor):
         """
         :return: True if we are running in the executor's event loop.
         """
-        running_loop: AbstractEventLoop = None
+        running_loop: Optional[AbstractEventLoop] = None
         try:
             running_loop = get_running_loop()
         except RuntimeError:

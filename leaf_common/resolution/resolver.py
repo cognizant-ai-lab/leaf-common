@@ -95,7 +95,7 @@ class Resolver():
             return found_module
 
         # The None case here should only fall through if raise_not_found is False.
-        my_class: Type[Any] = None
+        my_class: Optional[Type[Any]] = None
         if found_module is not None:
             my_class = getattr(found_module, class_name)
 
@@ -153,7 +153,7 @@ class Resolver():
 
         # importlib source and docs gives no clue as to proper typing for modules. <shrug>
         found_module: Any = None
-        message: str = None
+        message: Optional[str] = None
 
         try:
             found_module = import_module(module)

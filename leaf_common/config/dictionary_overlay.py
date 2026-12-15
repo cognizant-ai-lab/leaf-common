@@ -17,6 +17,7 @@
 from typing import Any
 from typing import Dict
 from typing import List
+from typing import Optional
 from typing import Set
 
 
@@ -98,7 +99,7 @@ class DictionaryOverlay():
         result: Dict[str, Any] = {}
         result.update(use_basis)
 
-        key: str = None
+        key: Optional[str] = None
         for key in use_overlay.keys():
 
             # Any key we do not have, we just copy over the value from overlay.

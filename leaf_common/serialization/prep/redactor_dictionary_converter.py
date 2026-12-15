@@ -114,7 +114,7 @@ class RedactorDictionaryConverter(DictionaryConverter):
         :return: The redacted list
         """
 
-        key: str = None
+        key: Optional[str] = None
         safe_list: List[Any] = []
         # Redact each component in turn; a None key means no scalar redaction.
         for component in unsafe_list:

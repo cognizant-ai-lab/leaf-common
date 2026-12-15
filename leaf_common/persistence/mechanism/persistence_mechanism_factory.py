@@ -83,7 +83,7 @@ class PersistenceMechanismFactory():
         use_persistence_mechanism: str = self._resolve_persistence_type(
             persistence_mechanism)
 
-        persistence_mechanism_instance: PersistenceMechanism = None
+        persistence_mechanism_instance: Optional[PersistenceMechanism] = None
         if use_persistence_mechanism is None or \
                 use_persistence_mechanism.lower() == PersistenceMechanisms.NULL:
             persistence_mechanism_instance = None
@@ -139,7 +139,7 @@ class PersistenceMechanismFactory():
         """
 
         # Figure out the Persistence Mechanism specified in the argument
-        found_persistence_mechanism: str = None
+        found_persistence_mechanism: Optional[str] = None
         if persistence_mechanism is not None:
             # Match the argument against each known mechanism, ignoring case.
             for mechanism in PersistenceMechanisms.PERSISTENCE_MECHANISMS:

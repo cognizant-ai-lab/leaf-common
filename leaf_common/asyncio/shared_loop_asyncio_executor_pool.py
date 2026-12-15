@@ -314,7 +314,7 @@ class SharedLoopAsyncioExecutorPool:
         """
         # Task.get_stack(*, limit=None) -> List[FrameType]. Optional: a
         # plain Future does not have one.
-        task_frames: List[FrameType] = None
+        task_frames: Optional[List[FrameType]] = None
         if isinstance(future, Task):
             task: Task[Any] = future
             task_frames = task.get_stack()

@@ -65,8 +65,8 @@ class DeprecationRedirect:
         Remove the module name from the keys
         """
         new_dict: Dict[str, str] = {}
-        key: str = None
-        existing_value: str = None
+        key: Optional[str] = None
+        existing_value: Optional[str] = None
         for key, existing_value in self.old_class_to_new_class.items():
             if not key.startswith(f"{self.module_name}."):
                 # The key class referenced is not based in this module. Leave it alone.
@@ -83,7 +83,7 @@ class DeprecationRedirect:
         Redirect deprecated classes and their modules
         """
         resolver: Resolver = Resolver()
-        old_class: str = None
+        old_class: Optional[str] = None
         for old_class in self.old_class_to_new_class.keys():
             use_class: str = old_class
             while "." in use_class:

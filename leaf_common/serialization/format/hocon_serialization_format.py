@@ -84,7 +84,7 @@ class HoconSerializationFormat(JsonSerializationFormat):
         :return: the deserialized object
         """
 
-        pruned_dict: Dict[str, Any] = None
+        pruned_dict: Optional[Dict[str, Any]] = None
         if fileobj is not None:
             hocon_bytes: bytes = fileobj.getvalue()
             hocon_string, _ = BytesDecoder.decode_bytes(hocon_bytes)

@@ -62,7 +62,7 @@ class LocalFilePersistenceMechanism(AbstractPersistenceMechanism):
         logger: Logger = getLogger(__name__)
         logger.info("Reading %s", str(path))
 
-        fileobj: IO = None
+        fileobj: Optional[IO] = None
         try:
             # pylint: disable=consider-using-with
             fileobj = open(path, 'rb')
