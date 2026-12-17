@@ -20,8 +20,6 @@ from os.path import join
 from pathlib import Path
 from shutil import rmtree
 from tempfile import mkdtemp
-from typing import Any
-from typing import Callable
 from typing import List
 from unittest import TestCase
 
@@ -154,12 +152,10 @@ class TestFileOfClass(TestCase):
         with self.assertRaises(ValueError):
             FileOfClass.check_file("/etc/passwd", None)
 
-    def test_check_file_requires_basis(self) -> None:
+    def test_check_file_default_basis(self) -> None:
         """
-        Make sure that the basis argument is required.
+        Make sure that the default basis is "/", so any absolute path passes.
         """
-        # An untyped reference lets this test make the bad call on purpose.
-        check_file: Callable[..., Any] = FileOfClass.check_file
-        with self.assertRaises(TypeError):
-            # pylint: disable=no-value-for-parameter
-            check_file("/etc/passwd")
+        good_file: str = str(self.registries_dir / "net.hocon")
+
+        self.assertEqual(FileOfClass.check_file(good_file), good_file)
