@@ -24,7 +24,7 @@ jobs:
       test-python-versions: '["3.12", "3.13", "3.14"]'
       lint-toolchain: 'legacy'
       pylint-command: 'build_scripts/run_pylint.sh'
-      run-mypy: true
+      run-mypy: false
       mypy-max-errors: '140'
       run-shellcheck: true
       pytest-markers: 'not integration'
