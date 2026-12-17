@@ -18,7 +18,8 @@
 from os.path import expanduser
 from os.path import join
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from shutil import rmtree
+from tempfile import mkdtemp
 from typing import List
 from unittest import TestCase
 
@@ -38,9 +39,9 @@ class TestFileOfClass(TestCase):
             <tmp>/app/registries/
             <tmp>/app/registries_private/
         """
-        # enterContext() removes the directory at test cleanup.
-        temp_dir_name: str = self.enterContext(TemporaryDirectory())
-        self.root: Path = Path(temp_dir_name).resolve()
+        self.root: Path = Path(mkdtemp()).resolve()
+        # Remove the directory tree when the test is done.
+        self.addCleanup(rmtree, self.root)
         self.app_dir: Path = self.root / "app"
         self.registries_dir: Path = self.app_dir / "registries"
         self.private_dir: Path = self.app_dir / "registries_private"
