@@ -73,19 +73,31 @@ class FileOfClass:
 
     def get_file_in_basis(self, filename: str) -> str:
         """
+        Get the absolute path of a file in the basis.
+        The file must resolve to a location in the basis.
+
+        :param filename: The path of the file, relative to the basis.
         :return: An absolute path to a file that resides within the basis.
+        :raises ValueError: If the resolved path is not in the basis,
+                for example with ".." traversal or an absolute filename.
         """
-        file_path: Path = self.get_basis_path() / filename
-        return str(file_path.resolve())
+        basis_path: Path = self.get_basis_path().resolve()
+        file_path: Path = (basis_path / filename).resolve()
+        if not file_path.is_relative_to(basis_path):
+            raise ValueError(f"{filename} resolves to {file_path}, which is not under {basis_path}")
+        return str(file_path)
 
     @staticmethod
-    def check_file(filepath: str, basis: str = "/") -> str:
+    def check_file(filepath: str, basis: str) -> str:
         """
         Used to quell Path Traversal vulnerabilities
+
         :param filepath: The filepath to verify
-        :param basis: The directory under which the file must reside
+        :param basis: The directory under which the file must reside.
+                Use "~" for the home directory of the user.
         :return: A fully resolved path if successful.
                 Otherwise a ValueError will be thrown.
+        :raises ValueError: If the basis is None, or if the file is not under the basis.
         """
         if filepath is None:
             return filepath
@@ -99,14 +111,16 @@ class FileOfClass:
         #           the path traversal check itself. CheckMarx does not recognize
         #           pathlib as a valid library with which to resolve these kinds
         #           of issues.
-        test_abs_path: str = str(Path(filepath).resolve())
+        test_abs_path: Path = Path(filepath).resolve()
 
         if basis == "~":
             # Special case if we are looking under user's home directory
             basis = expanduser("~")
-        basis_abs_path: str = str(Path(basis).resolve())
+        basis_abs_path: Path = Path(basis).resolve()
 
-        if not test_abs_path.startswith(basis_abs_path):
+        # Compare path parts, not strings, so that a sibling directory
+        # with the same prefix (/app/registries_private) does not pass.
+        if not test_abs_path.is_relative_to(basis_abs_path):
             raise ValueError(f"{test_abs_path} must be under {basis_abs_path}")
 
-        return test_abs_path
+        return str(test_abs_path)
