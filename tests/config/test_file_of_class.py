@@ -20,6 +20,8 @@ from os.path import join
 from pathlib import Path
 from shutil import rmtree
 from tempfile import mkdtemp
+from typing import Any
+from typing import Callable
 from typing import List
 from unittest import TestCase
 
@@ -156,6 +158,8 @@ class TestFileOfClass(TestCase):
         """
         Make sure that the basis argument is required.
         """
+        # An untyped reference lets this test make the bad call on purpose.
+        check_file: Callable[..., Any] = FileOfClass.check_file
         with self.assertRaises(TypeError):
             # pylint: disable=no-value-for-parameter
-            FileOfClass.check_file("/etc/passwd")
+            check_file("/etc/passwd")

@@ -17,6 +17,7 @@
 
 from pathlib import Path
 from os.path import expanduser
+from typing import Optional
 
 
 class FileOfClass:
@@ -88,14 +89,14 @@ class FileOfClass:
         return str(file_path)
 
     @staticmethod
-    def check_file(filepath: str, basis: str) -> str:
+    def check_file(filepath: Optional[str], basis: Optional[str]) -> Optional[str]:
         """
         Used to quell Path Traversal vulnerabilities
 
-        :param filepath: The filepath to verify
+        :param filepath: The filepath to verify. None is returned as None.
         :param basis: The directory under which the file must reside.
                 Use "~" for the home directory of the user.
-        :return: A fully resolved path if successful.
+        :return: A fully resolved path if successful, or None if the filepath is None.
                 Otherwise a ValueError will be thrown.
         :raises ValueError: If the basis is None, or if the file is not under the basis.
         """
