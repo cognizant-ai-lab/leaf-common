@@ -196,10 +196,12 @@ class Lexer:
                 tokens.append(self._substitution())
             elif self.text.startswith("+=", self.offset):
                 tokens.append(self._emit(TokenKind.APPEND, self.offset + 2))
-            elif char in self._PUNCTUATION:
-                tokens.append(self._emit(self._PUNCTUATION.get(char), self.offset + 1))
             else:
-                tokens.append(self._bare())
+                punctuation: TokenKind | None = self._PUNCTUATION.get(char)
+                if punctuation is not None:
+                    tokens.append(self._emit(punctuation, self.offset + 1))
+                else:
+                    tokens.append(self._bare())
         tokens.append(self._emit(TokenKind.EOF, self.offset))
         return tuple(tokens)
 

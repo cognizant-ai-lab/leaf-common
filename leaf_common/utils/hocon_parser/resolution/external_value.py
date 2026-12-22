@@ -31,10 +31,10 @@ class ExternalValue:  # pylint: disable=unidiomatic-typecheck
         if id(value) in ancestors or len(ancestors) >= 128:
             raise HoconResolutionError("Provider returns cyclic or excessively nested data", span)
         ancestors = ancestors | {id(value)}
+        item: Any
         if isinstance(value, Mapping):
             fields: dict[str, Expression] = {}
             name: str
-            item: Any
             # Validate each mapping key before copying provider-owned data.
             for name, item in value.items():
                 if type(name) is not str:
@@ -43,7 +43,6 @@ class ExternalValue:  # pylint: disable=unidiomatic-typecheck
             return Expression("object", fields, span)
         if isinstance(value, Sequence) and type(value) not in (bytes, bytearray, memoryview):
             items: list[Expression] = []
-            item: Any
             # Preserve array ordering without retaining mutable provider containers.
             for item in value:
                 items.append(ExternalValue.compile(item, span, ancestors))

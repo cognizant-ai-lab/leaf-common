@@ -41,8 +41,9 @@ class Inspection:
             name: str = type(node).__name__
             counts[name] = counts.get(name, 0) + 1
             facts: dict[str, Any] = node.get_inspection()
-            if "include" in facts:
-                includes.append(facts.get("include"))
+            include_fact: dict[str, Any] | None = facts.get("include")
+            if include_fact is not None:
+                includes.append(include_fact)
             if "optional" in facts:
                 category: str = "OptionalSubstitution" if facts.get("optional") else "RequiredSubstitution"
                 counts[category] = counts.get(category, 0) + 1

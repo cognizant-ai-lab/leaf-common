@@ -221,24 +221,26 @@ class Parser:
         :raises HoconSyntaxError: Invalid key, operator, or value.
         """
         token: Token = self._take()
+        key: Key
         if token.get_kind() == TokenKind.STRING:
-            key: Key = Key(token.get_value(), True, token.get_span())
+            key = Key(token.get_value(), True, token.get_span())
         elif token.get_kind() == TokenKind.BARE and self._IDENTIFIER.fullmatch(token.get_value()):
-            key: Key = Key(token.get_value(), False, token.get_span())
+            key = Key(token.get_value(), False, token.get_span())
         else:
             raise self._error(
                 "Expected a quoted key or simple identifier; dotted assignment keys are unsupported", token
             )
         self._newlines()
         operator: Token = self._peek()
+        value: Value
         if operator.get_kind() == TokenKind.LEFT_BRACE:
-            value: Value = self._value(depth)
+            value = self._value(depth)
             return Assignment(key, "shorthand", value, self._span(key.get_span(), value.get_span()))
         if operator.get_kind() not in (TokenKind.COLON, TokenKind.EQUALS, TokenKind.APPEND):
             raise self._error("Expected ':', '=', '+=', or '{' after the key")
         self._take()
         self._newlines()
-        value: Value = self._value(depth)
+        value = self._value(depth)
         return Assignment(key, operator.get_value(), value, self._span(key.get_span(), value.get_span()))
 
     def _array(self: Self, depth: int) -> Array:
