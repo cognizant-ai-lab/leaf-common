@@ -1,26 +1,27 @@
-from dataclasses import dataclass
 from typing import Self
 
+from leaf_common.utils.hocon_parser.diagnostics.position import Position
 from leaf_common.utils.hocon_parser.diagnostics.span import Span
 
 
-@dataclass(eq=False)
 class HoconResolutionError(ValueError):
     """Report include or value-resolution errors with a logical source range and actionable message."""
 
-    message: str
-    span: Span
-
-    def __post_init__(self: Self) -> None:
+    def __init__(self: Self, message: str, span: Span) -> None:
         """
-        Initialize the exception message from the supplied diagnostic fields.
+        Constructor.
 
-        :param self: This resolution error.
+        :param message: Diagnostic explanation of the invalid input.
+        :param span: Source range of the offending expression.
         """
-        super().__init__(
-            f"{self.span.get_source_id()}:{self.span.get_start().get_line()}:"
-            f"{self.span.get_start().get_column()}: {self.message}"
-        )
+        self._message: str = message
+        self._span: Span = span
+        source_id: str = span.get_source_id()
+        start: Position = span.get_start()
+        line: int = start.get_line()
+        column: int = start.get_column()
+        text: str = f"{source_id}:{line}:{column}: {message}"
+        super().__init__(text)
 
     def get_message(self: Self) -> str:
         """
@@ -29,7 +30,7 @@ class HoconResolutionError(ValueError):
         :param self: This resolution error.
         :return: Diagnostic explanation of the invalid input.
         """
-        return self.message
+        return self._message
 
     def get_span(self: Self) -> Span:
         """
@@ -38,4 +39,4 @@ class HoconResolutionError(ValueError):
         :param self: This resolution error.
         :return: Source range of the offending expression.
         """
-        return self.span
+        return self._span

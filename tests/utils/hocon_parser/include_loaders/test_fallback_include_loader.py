@@ -1,9 +1,11 @@
 import unittest
+from typing import List
 from typing import Self
 from unittest.mock import Mock
 
 from leaf_common.utils.hocon_parser.include_loaders.fallback_include_loader import FallbackIncludeLoader
 from leaf_common.utils.hocon_parser.interfaces.include_loader import IncludeLoader
+from leaf_common.utils.hocon_parser.interfaces.include_source import IncludeSource
 from leaf_common.utils.hocon_parser.include_loaders.mapping_include_loader import MappingIncludeLoader
 
 
@@ -16,11 +18,14 @@ class TestFallbackIncludeLoader(unittest.TestCase):
 
         :param self: This test case.
         """
-        first = MappingIncludeLoader({"a": "x=1"})
-        second = MappingIncludeLoader({"a": "x=2", "b": "x=3"})
-        loader = FallbackIncludeLoader((first, second))
-        self.assertEqual(loader.load("a", "main").get_text(), "x=1")
-        self.assertEqual(loader.load("b", "main").get_text(), "x=3")
+        first: MappingIncludeLoader = MappingIncludeLoader({"a": "x=1"})
+        second: MappingIncludeLoader = MappingIncludeLoader({"a": "x=2", "b": "x=3"})
+        loaders: List[IncludeLoader] = [first, second]
+        loader: FallbackIncludeLoader = FallbackIncludeLoader(loaders)
+        source: IncludeSource = loader.load("a", "main")
+        self.assertEqual(source.get_text(), "x=1")
+        other: IncludeSource = loader.load("b", "main")
+        self.assertEqual(other.get_text(), "x=3")
 
     def test_permission_errors_are_not_treated_as_missing(self: Self) -> None:
         """
@@ -28,11 +33,13 @@ class TestFallbackIncludeLoader(unittest.TestCase):
 
         :param self: This test case.
         """
-        first = Mock(spec=IncludeLoader)
+        first: Mock = Mock(spec=IncludeLoader)
         first.load.side_effect = PermissionError("denied")
-        second = Mock(spec=IncludeLoader)
+        second: Mock = Mock(spec=IncludeLoader)
+        loaders: List[IncludeLoader] = [first, second]
+        loader: FallbackIncludeLoader = FallbackIncludeLoader(loaders)
         with self.assertRaises(PermissionError):
-            FallbackIncludeLoader((first, second)).load("a", "main")
+            loader.load("a", "main")
         second.load.assert_not_called()
 
     def test_all_missing_and_empty_loader_list_report_errors(self: Self) -> None:
@@ -41,7 +48,11 @@ class TestFallbackIncludeLoader(unittest.TestCase):
 
         :param self: This test case.
         """
+        empty: List[IncludeLoader] = []
         with self.assertRaises(ValueError):
-            FallbackIncludeLoader(())
+            FallbackIncludeLoader(empty)
+        missing: MappingIncludeLoader = MappingIncludeLoader({})
+        loaders: List[IncludeLoader] = [missing]
+        loader: FallbackIncludeLoader = FallbackIncludeLoader(loaders)
         with self.assertRaisesRegex(FileNotFoundError, "unavailable"):
-            FallbackIncludeLoader((MappingIncludeLoader({}),)).load("a", "main")
+            loader.load("a", "main")

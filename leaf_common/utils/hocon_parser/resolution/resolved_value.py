@@ -1,14 +1,21 @@
-from dataclasses import dataclass
-from typing import Any, Self
+from typing import Any
+from typing import Self
 
 
-@dataclass(frozen=True, slots=True)
 class ResolvedValue:
     """Store scalars and deferred object or array contents, preserving scalar types and number text."""
 
-    kind: str
-    payload: Any = None
-    text: str = ""
+    def __init__(self: Self, kind: str, payload: Any = None, text: str = "") -> None:
+        """
+        Constructor.
+
+        :param kind: Scalar, object, array, or missing.
+        :param payload: Primitive, object expressions, or array expressions.
+        :param text: String content or the original text of a number, boolean, or null.
+        """
+        self._kind: str = kind
+        self._payload: Any = payload
+        self._text: str = text
 
     def get_kind(self: Self) -> str:
         """
@@ -17,7 +24,7 @@ class ResolvedValue:
         :param self: This resolved value.
         :return: Scalar, object, array, or missing.
         """
-        return self.kind
+        return self._kind
 
     def get_payload(self: Self) -> Any:
         """
@@ -26,7 +33,7 @@ class ResolvedValue:
         :param self: This resolved value.
         :return: Primitive, object expressions, or array expressions.
         """
-        return self.payload
+        return self._payload
 
     def get_text(self: Self) -> str:
         """
@@ -35,7 +42,7 @@ class ResolvedValue:
         :param self: This resolved value.
         :return: String content or the original text of a number, boolean, or null.
         """
-        return self.text
+        return self._text
 
     def is_missing(self: Self) -> bool:
         """
@@ -44,4 +51,4 @@ class ResolvedValue:
         :param self: This resolved value.
         :return: True only for the missing category.
         """
-        return self.kind == "missing"
+        return self._kind == "missing"

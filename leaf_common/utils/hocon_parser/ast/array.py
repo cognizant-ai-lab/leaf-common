@@ -1,7 +1,10 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Self
+from typing import Any
+from typing import Dict
+from typing import List
+from typing import Self
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from leaf_common.utils.hocon_parser.ast import Value
@@ -9,21 +12,27 @@ if TYPE_CHECKING:
     from leaf_common.utils.hocon_parser.interfaces.syntax_node import SyntaxNode
 
 
-@dataclass(frozen=True, slots=True)
 class Array:
     """Preserve ordered array elements and their enclosing source location."""
 
-    elements: tuple[Value, ...]
-    span: Span
+    def __init__(self: Self, elements: List[Value], span: Span) -> None:
+        """
+        Constructor.
 
-    def get_elements(self: Self) -> tuple[Value, ...]:
+        :param elements: Ordered array values.
+        :param span: Source range of this value.
+        """
+        self._elements: List[Value] = elements
+        self._span: Span = span
+
+    def get_elements(self: Self) -> List[Value]:
         """
         Return ordered array values.
 
         :param self: This immutable record.
         :return: Ordered array values.
         """
-        return self.elements
+        return self._elements
 
     def get_span(self: Self) -> Span:
         """
@@ -32,7 +41,7 @@ class Array:
         :param self: This immutable record.
         :return: Source range of this value.
         """
-        return self.span
+        return self._span
 
     def get_node_type(self: Self) -> str:
         """
@@ -43,16 +52,17 @@ class Array:
         """
         return "array"
 
-    def get_children(self: Self) -> tuple[SyntaxNode, ...]:
+    def get_children(self: Self) -> List[SyntaxNode]:
         """
         Return structural children in source order.
 
         :param self: This immutable syntax node.
         :return: Child nodes, excluding keys and location metadata.
         """
-        return self.elements
+        children: List[SyntaxNode] = list(self._elements)
+        return children
 
-    def get_inspection(self: Self) -> dict[str, Any]:
+    def get_inspection(self: Self) -> Dict[str, Any]:
         """
         Return syntax facts for inspection without resolving values.
 
@@ -61,19 +71,21 @@ class Array:
         """
         return {}
 
-    def to_data(self: Self) -> dict[str, Any]:
+    def to_data(self: Self) -> Dict[str, Any]:
         """
         Serialize this record into JSON-compatible data.
 
         :param self: This immutable record.
         :return: Field values with an explicit node type tag.
         """
-        result: dict[str, Any] = {"node": "Array"}
-        elements_data: list[dict[str, Any]] = []
+        result: Dict[str, Any] = {"node": "Array"}
+        elements_data: List[Dict[str, Any]] = []
         child: SyntaxNode
+        child_data: Dict[str, Any]
         # Preserve source order in serialized child values.
-        for child in self.elements:
-            elements_data.append(child.to_data())
+        for child in self._elements:
+            child_data = child.to_data()
+            elements_data.append(child_data)
         result["elements"] = elements_data
-        result["span"] = self.span.to_data()
+        result["span"] = self._span.to_data()
         return result

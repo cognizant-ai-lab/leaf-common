@@ -1,7 +1,11 @@
 import unittest
+from typing import List
+from typing import Optional
 from typing import Self
+from typing import Tuple
 
 from leaf_common.utils.hocon_parser import HoconSyntaxError, tokenize
+from leaf_common.utils.hocon_parser.diagnostics import Position, Span
 from leaf_common.utils.hocon_parser.tokens import Token, TokenKind
 
 
@@ -14,8 +18,8 @@ class TestLexer(unittest.TestCase):
 
         :param self: This instance.
         """
-        tokens: tuple[Token, ...] = tokenize('a = "https://example/#fragment" # outside\nb = "//literal" // outside\n')
-        strings: list[str] = []
+        tokens: List[Token] = tokenize('a = "https://example/#fragment" # outside\nb = "//literal" // outside\n')
+        strings: List[str] = []
         token: Token
         # Check token content and locations without relying on concrete node classes.
         for token in tokens:
@@ -30,7 +34,8 @@ class TestLexer(unittest.TestCase):
         :param self: This instance.
         """
         text: str = '"""line\n${not_a_reference} # not a comment\n\\n "quote" { a=1 }"""'
-        token: Token = tokenize(text)[0]
+        tokens: List[Token] = tokenize(text)
+        token: Token = tokens[0]
         self.assertEqual(token.get_kind(), TokenKind.MULTILINE_STRING)
         self.assertEqual(token.get_value(), text[3:-3])
 
@@ -40,7 +45,8 @@ class TestLexer(unittest.TestCase):
 
         :param self: This instance.
         """
-        token: Token = tokenize('"say \\"hi\\"; regex \\\\s+; newline \\n; unicode \\u263a"')[0]
+        tokens: List[Token] = tokenize('"say \\"hi\\"; regex \\\\s+; newline \\n; unicode \\u263a"')
+        token: Token = tokens[0]
         self.assertEqual(token.get_value(), 'say "hi"; regex \\s+; newline \n; unicode ☺')
 
     def test_final_three_quotes_close_a_multiline_string(self: Self) -> None:
@@ -50,10 +56,15 @@ class TestLexer(unittest.TestCase):
         :param self: This instance.
         """
         count: int
+        text: str
+        tokens: List[Token]
+        token: Token
         # Cover the distinct closing-quote run lengths.
         for count in (3, 4, 5):
             with self.subTest(quotes=count):
-                token: Token = tokenize('"""text' + '"' * count)[0]
+                text = '"""text' + '"' * count
+                tokens = tokenize(text)
+                token = tokens[0]
                 self.assertEqual(token.get_value(), "text" + '"' * (count - 3))
 
     def test_newline_tokens_and_unicode_character_positions(self: Self) -> None:
@@ -63,20 +74,26 @@ class TestLexer(unittest.TestCase):
         :param self: This instance.
         """
         text: str = '# note\r\na="☕"\r\nb=2\n'
-        tokens: tuple[Token, ...] = tokenize(text, source_id="memory/main.conf")
-        b: Token | None = None
+        tokens: List[Token] = tokenize(text, source_id="memory/main.conf")
+        b: Optional[Token] = None
         token: Token
         # Check token content and locations without relying on concrete node classes.
         for token in tokens:
             if token.get_raw() == "b":
-                b: Token | None = token
+                b = token
                 break
         self.assertIsNotNone(b)
-        self.assertEqual((b.get_span().get_start().get_line(), b.get_span().get_start().get_column()), (3, 1))
-        self.assertEqual(b.get_span().get_start().get_offset(), text.index("b="))
-        self.assertEqual(b.get_span().get_source_id(), "memory/main.conf")
-        self.assertEqual(tokens[-1].get_span().get_start().get_offset(), len(text))
-        self.assertEqual(tokens[-1].get_span().get_start().get_line(), 4)
+        span: Span = b.get_span()
+        start: Position = span.get_start()
+        location: Tuple[int, int] = (start.get_line(), start.get_column())
+        self.assertEqual(location, (3, 1))
+        self.assertEqual(start.get_offset(), text.index("b="))
+        self.assertEqual(span.get_source_id(), "memory/main.conf")
+        last: Token = tokens[-1]
+        last_span: Span = last.get_span()
+        last_start: Position = last_span.get_start()
+        self.assertEqual(last_start.get_offset(), len(text))
+        self.assertEqual(last_start.get_line(), 4)
 
     def test_spans_slice_original_spelling(self: Self) -> None:
         """
@@ -85,14 +102,20 @@ class TestLexer(unittest.TestCase):
         :param self: This instance.
         """
         text: str = '\ufeff a="x\\n"\n b=${?name}\n c="""two\nlines"""'
+        tokens: List[Token] = tokenize(text)
         token: Token
+        span: Span
+        start: Position
+        end: Position
+        covered: str
         # Check token content and locations without relying on concrete node classes.
-        for token in tokenize(text):
+        for token in tokens:
             with self.subTest(token=token.get_kind()):
-                self.assertEqual(
-                    text[token.get_span().get_start().get_offset(): token.get_span().get_end().get_offset()],
-                    token.get_raw(),
-                )
+                span = token.get_span()
+                start = span.get_start()
+                end = span.get_end()
+                covered = text[start.get_offset(): end.get_offset()]
+                self.assertEqual(covered, token.get_raw())
 
     def test_empty_input_has_eof(self: Self) -> None:
         """
@@ -100,10 +123,13 @@ class TestLexer(unittest.TestCase):
 
         :param self: This instance.
         """
-        tokens: tuple[Token, ...] = tokenize("")
+        tokens: List[Token] = tokenize("")
         self.assertEqual(len(tokens), 1)
-        self.assertEqual(tokens[0].get_kind(), TokenKind.EOF)
-        self.assertEqual(tokens[0].get_span().get_start().get_line(), 1)
+        token: Token = tokens[0]
+        self.assertEqual(token.get_kind(), TokenKind.EOF)
+        span: Span = token.get_span()
+        start: Position = span.get_start()
+        self.assertEqual(start.get_line(), 1)
 
     def test_lexical_failures_have_source_locations(self: Self) -> None:
         """
@@ -111,7 +137,7 @@ class TestLexer(unittest.TestCase):
 
         :param self: This instance.
         """
-        cases: list[str] = [
+        cases: List[str] = [
             '"unterminated',
             '"bad\\q"',
             '"a\nb"',

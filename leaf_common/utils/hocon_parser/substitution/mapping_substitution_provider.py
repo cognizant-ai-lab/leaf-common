@@ -1,6 +1,9 @@
 from collections.abc import Mapping
 from copy import deepcopy
-from typing import Any, Self
+from typing import Any
+from typing import Dict
+from typing import List
+from typing import Self
 
 from leaf_common.utils.hocon_parser.interfaces.lookup_result import LookupResult
 
@@ -15,9 +18,10 @@ class MappingSubstitutionProvider:
         :param self: This mapping provider.
         :param values: Nested JSON-compatible configuration values.
         """
-        self._values: dict[str, Any] = deepcopy(dict(values))
+        snapshot: Dict[str, Any] = dict(values)
+        self._values: Dict[str, Any] = deepcopy(snapshot)
 
-    def lookup(self: Self, path: tuple[str, ...]) -> LookupResult:
+    def lookup(self: Self, path: List[str]) -> LookupResult:
         """
         Traverse object keys without treating numeric segments as array indices.
 
@@ -32,4 +36,6 @@ class MappingSubstitutionProvider:
             if not isinstance(value, Mapping) or segment not in value:
                 return LookupResult(False)
             value = value.get(segment)
-        return LookupResult(bool(path), deepcopy(value))
+        found: bool = bool(path)
+        copied: Any = deepcopy(value)
+        return LookupResult(found, copied)

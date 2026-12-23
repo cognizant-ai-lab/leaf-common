@@ -1,19 +1,29 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Self
+from typing import Any
+from typing import Dict
+from typing import List
+from typing import Self
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from leaf_common.utils.hocon_parser.diagnostics.position import Position
     from leaf_common.utils.hocon_parser.diagnostics.span import Span
     from leaf_common.utils.hocon_parser.interfaces.syntax_node import SyntaxNode
 
 
-@dataclass(frozen=True, slots=True)
 class Include:
     """Preserve an include target without reading the referenced document."""
 
-    target: str
-    span: Span
+    def __init__(self: Self, target: str, span: Span) -> None:
+        """
+        Constructor.
+
+        :param target: Logical include name.
+        :param span: Source range of this value.
+        """
+        self._target: str = target
+        self._span: Span = span
 
     def get_target(self: Self) -> str:
         """
@@ -22,7 +32,7 @@ class Include:
         :param self: This immutable record.
         :return: Logical include name.
         """
-        return self.target
+        return self._target
 
     def get_span(self: Self) -> Span:
         """
@@ -31,7 +41,7 @@ class Include:
         :param self: This immutable record.
         :return: Source range of this value.
         """
-        return self.span
+        return self._span
 
     def get_node_type(self: Self) -> str:
         """
@@ -42,32 +52,35 @@ class Include:
         """
         return "include"
 
-    def get_children(self: Self) -> tuple[SyntaxNode, ...]:
+    def get_children(self: Self) -> List[SyntaxNode]:
         """
         Return structural children in source order.
 
         :param self: This immutable syntax node.
         :return: Child nodes, excluding keys and location metadata.
         """
-        return ()
+        return []
 
-    def get_inspection(self: Self) -> dict[str, Any]:
+    def get_inspection(self: Self) -> Dict[str, Any]:
         """
         Return syntax facts for inspection without resolving values.
 
         :param self: This immutable syntax node.
         :return: Include, substitution, or compatibility facts.
         """
-        return {"include": {"target": self.target, "line": self.span.get_start().get_line()}}
+        start: Position = self._span.get_start()
+        line: int = start.get_line()
+        facts: Dict[str, Any] = {"target": self._target, "line": line}
+        return {"include": facts}
 
-    def to_data(self: Self) -> dict[str, Any]:
+    def to_data(self: Self) -> Dict[str, Any]:
         """
         Serialize this record into JSON-compatible data.
 
         :param self: This immutable record.
         :return: Field values with an explicit node type tag.
         """
-        result: dict[str, Any] = {"node": "Include"}
-        result["target"] = self.target
-        result["span"] = self.span.to_data()
+        result: Dict[str, Any] = {"node": "Include"}
+        result["target"] = self._target
+        result["span"] = self._span.to_data()
         return result

@@ -1,19 +1,28 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Self
+from typing import Any
+from typing import Dict
+from typing import Self
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from leaf_common.utils.hocon_parser.diagnostics.span import Span
 
 
-@dataclass(frozen=True, slots=True)
 class Key:
     """Store a literal field name, its quoting flag, and its source location."""
 
-    name: str
-    quoted: bool
-    span: Span
+    def __init__(self: Self, name: str, quoted: bool, span: Span) -> None:
+        """
+        Constructor.
+
+        :param name: Decoded literal key name.
+        :param quoted: Whether the key uses quotes.
+        :param span: Source range of this value.
+        """
+        self._name: str = name
+        self._quoted: bool = quoted
+        self._span: Span = span
 
     def get_name(self: Self) -> str:
         """
@@ -22,7 +31,7 @@ class Key:
         :param self: This immutable record.
         :return: Decoded literal key name.
         """
-        return self.name
+        return self._name
 
     def get_quoted(self: Self) -> bool:
         """
@@ -31,7 +40,7 @@ class Key:
         :param self: This immutable record.
         :return: Whether the key uses quotes.
         """
-        return self.quoted
+        return self._quoted
 
     def get_span(self: Self) -> Span:
         """
@@ -40,17 +49,17 @@ class Key:
         :param self: This immutable record.
         :return: Source range of this value.
         """
-        return self.span
+        return self._span
 
-    def to_data(self: Self) -> dict[str, Any]:
+    def to_data(self: Self) -> Dict[str, Any]:
         """
         Serialize this record into JSON-compatible data.
 
         :param self: This immutable record.
         :return: Field values with an explicit node type tag.
         """
-        result: dict[str, Any] = {"node": "Key"}
-        result["name"] = self.name
-        result["quoted"] = self.quoted
-        result["span"] = self.span.to_data()
+        result: Dict[str, Any] = {"node": "Key"}
+        result["name"] = self._name
+        result["quoted"] = self._quoted
+        result["span"] = self._span.to_data()
         return result

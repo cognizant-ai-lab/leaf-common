@@ -1,6 +1,10 @@
 from __future__ import annotations
 
-from typing import Any, Protocol, Self
+from typing import Any
+from typing import Dict
+from typing import List
+from typing import Protocol
+from typing import Self
 
 from leaf_common.utils.hocon_parser.diagnostics import Span
 
@@ -16,7 +20,7 @@ class SyntaxNode(Protocol):
         :return: Stable node category used by compilation.
         """
 
-    def get_children(self: Self) -> tuple[SyntaxNode, ...]:
+    def get_children(self: Self) -> List[SyntaxNode]:
         """
         Return structural child nodes in source order.
 
@@ -32,7 +36,7 @@ class SyntaxNode(Protocol):
         :return: Source range with an exclusive end.
         """
 
-    def get_inspection(self: Self) -> dict[str, Any]:
+    def get_inspection(self: Self) -> Dict[str, Any]:
         """
         Describe syntax facts and compatibility concerns.
 
@@ -40,7 +44,7 @@ class SyntaxNode(Protocol):
         :return: Facts for includes, substitutions, or compatibility warnings.
         """
 
-    def to_data(self: Self) -> dict[str, Any]:
+    def to_data(self: Self) -> Dict[str, Any]:
         """
         Serialize this node and its metadata.
 

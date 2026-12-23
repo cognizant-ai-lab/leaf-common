@@ -1,5 +1,14 @@
-from typing import Any, Self
+from typing import Any
+from typing import Callable
+from typing import Dict
+from typing import FrozenSet
+from typing import List
+from typing import Optional
+from typing import Self
+from typing import Set
+from typing import Tuple
 
+from leaf_common.utils.hocon_parser.diagnostics import Span
 from leaf_common.utils.hocon_parser.resolution.expression import Expression
 from leaf_common.utils.hocon_parser.resolution.external_value import ExternalValue
 from leaf_common.utils.hocon_parser.resolution.hocon_resolution_error import HoconResolutionError
@@ -13,9 +22,9 @@ from leaf_common.utils.hocon_parser.resolution.value_operations import ValueOper
 class ResolutionSession:
     """Resolve one document, cache computed values, track earlier definitions, and report reference cycles."""
 
-    _MISSING = object()
+    _MISSING: object = object()
 
-    def __init__(self: Self, root: Expression, provider: SubstitutionProvider | None, max_depth: int) -> None:
+    def __init__(self: Self, root: Expression, provider: Optional[SubstitutionProvider], max_depth: int) -> None:
         """
         Create isolated evaluation state for a single resolution operation.
 
@@ -24,14 +33,14 @@ class ResolutionSession:
         :param provider: Explicit external fallback source, or None.
         :param max_depth: Maximum nesting when evaluating expressions or building the output.
         """
-        self._root = root
-        self._provider = provider
-        self._max_depth = max_depth
-        self._cache: dict[Expression, ResolvedValue] = {}
-        self._active: set[Expression] = set()
-        self._bindings: list[tuple[tuple[str, ...], Expression | None]] = []
+        self._root: Expression = root
+        self._provider: Optional[SubstitutionProvider] = provider
+        self._max_depth: int = max_depth
+        self._cache: Dict[Expression, ResolvedValue] = {}
+        self._active: Set[Expression] = set()
+        self._bindings: List[Tuple[List[str], Optional[Expression]]] = []
 
-    def resolve(self: Self) -> dict[str, Any]:
+    def resolve(self: Self) -> Dict[str, Any]:
         """
         Build a new configuration dictionary without modifying input syntax or provider values.
 
@@ -39,7 +48,8 @@ class ResolutionSession:
         :return: Independent JSON-compatible configuration dictionary.
         :raises HoconResolutionError: A required value, type rule, cycle, or resource limit fails.
         """
-        return self._materialize(self._root, frozenset())
+        ancestors: FrozenSet[Expression] = frozenset()
+        return self._materialize(self._root, ancestors)
 
     def _evaluate(self: Self, expression: Expression) -> ResolvedValue:
         """
@@ -51,13 +61,14 @@ class ResolutionSession:
         :raises HoconResolutionError: Evaluation exceeds its depth or a value rule fails.
         :raises ResolutionCycleError: The expression is already being evaluated.
         """
-        cached: ResolvedValue | None = self._cache.get(expression)
+        cached: Optional[ResolvedValue] = self._cache.get(expression)
         if cached is not None:
             return cached
+        span: Span = expression.get_span()
         if expression in self._active:
-            raise ResolutionCycleError("Substitution cycle has no earlier value", expression.get_span())
+            raise ResolutionCycleError("Substitution cycle has no earlier value", span)
         if len(self._active) >= self._max_depth:
-            raise HoconResolutionError("Maximum reference evaluation depth exceeded", expression.get_span())
+            raise HoconResolutionError("Maximum reference evaluation depth exceeded", span)
         self._active.add(expression)
         try:
             value: ResolvedValue = self._operation(expression)
@@ -79,20 +90,24 @@ class ResolutionSession:
         payload: Any = expression.get_payload()
         if kind in ("object", "array"):
             return ResolvedValue(kind, payload)
+        text: str
         if kind == "literal":
             value, raw, style = payload
-            text: str = str(value) if style in ("string", "multiline_string", "bare") else raw
+            text = raw
+            if style in ("string", "multiline_string", "bare"):
+                text = str(value)
             return ResolvedValue("scalar", value, text)
-        handlers = {
+        handlers: Dict[str, Callable[[Expression], ResolvedValue]] = {
             "binding": self._binding,
             "merge": self._merge,
             "append": self._append,
             "substitution": self._reference,
             "concatenation": self._concatenation,
         }
-        handler = handlers.get(kind)
+        handler: Optional[Callable[[Expression], ResolvedValue]] = handlers.get(kind)
         if handler is None:
-            raise HoconResolutionError(f"Unknown resolution operation: {kind}", expression.get_span())
+            span: Span = expression.get_span()
+            raise HoconResolutionError(f"Unknown resolution operation: {kind}", span)
         return handler(expression)
 
     def _binding(self: Self, expression: Expression) -> ResolvedValue:
@@ -104,8 +119,10 @@ class ResolutionSession:
         :return: Field value computed using its earlier definition when it refers to itself.
         :raises HoconResolutionError: The field cannot be resolved.
         """
-        path, previous, value = expression.get_payload()
-        self._bindings.append((path, previous))
+        payload: Any = expression.get_payload()
+        path, previous, value = payload
+        binding: Tuple[List[str], Optional[Expression]] = (path, previous)
+        self._bindings.append(binding)
         try:
             return self._evaluate(value)
         finally:
@@ -120,11 +137,13 @@ class ResolutionSession:
         :return: Overridden or deeply merged value.
         :raises HoconResolutionError: A necessary field value fails resolution.
         """
-        older, newer = expression.get_payload()
+        payload: Any = expression.get_payload()
+        older, newer = payload
         right: ResolvedValue = self._evaluate(newer)
         if not right.is_missing() and right.get_kind() != "object":
             return right
-        return ValueOperations.merge(self._evaluate(older), right)
+        left: ResolvedValue = self._evaluate(older)
+        return ValueOperations.merge(left, right)
 
     def _append(self: Self, expression: Expression) -> ResolvedValue:
         """
@@ -135,13 +154,18 @@ class ResolutionSession:
         :return: Array containing the appended element without flattening nested arrays.
         :raises HoconResolutionError: The previous value is present and is not an array.
         """
-        older, item = expression.get_payload()
-        previous: ResolvedValue = self._evaluate(older) if older is not None else ResolvedValue("missing")
+        payload: Any = expression.get_payload()
+        older, item = payload
+        previous: ResolvedValue = ResolvedValue("missing")
+        if older is not None:
+            previous = self._evaluate(older)
         if previous.is_missing():
-            previous = ResolvedValue("array", ())
+            previous = ResolvedValue("array", [])
         if previous.get_kind() != "array":
-            raise HoconResolutionError("+= requires an array as the previous value", expression.get_span())
-        return ResolvedValue("array", previous.get_payload() + (item,))
+            span: Span = expression.get_span()
+            raise HoconResolutionError("+= requires an array as the previous value", span)
+        elements: List[Any] = previous.get_payload()
+        return ResolvedValue("array", elements + [item])
 
     def _concatenation(self: Self, expression: Expression) -> ResolvedValue:
         """
@@ -152,13 +176,17 @@ class ResolutionSession:
         :return: Concatenated value or absent optional value.
         :raises HoconResolutionError: Parts fail resolution or have incompatible categories.
         """
-        parts, separators = expression.get_payload()
-        values: list[ResolvedValue] = []
+        payload: Any = expression.get_payload()
+        parts, separators = payload
+        values: List[ResolvedValue] = []
         part: Expression
+        resolved: ResolvedValue
         # Resolve each part while preserving its original position for scalar whitespace.
         for part in parts:
-            values.append(self._evaluate(part))
-        return ValueOperations.concatenate(values, separators, expression.get_span())
+            resolved = self._evaluate(part)
+            values.append(resolved)
+        span: Span = expression.get_span()
+        return ValueOperations.concatenate(values, separators, span)
 
     def _reference(self: Self, expression: Expression) -> ResolvedValue:
         """
@@ -169,27 +197,33 @@ class ResolutionSession:
         :return: Typed target value or missing optional value.
         :raises HoconResolutionError: A required target is absent or an external lookup fails.
         """
-        path, scope, optional = expression.get_payload()
-        candidates: list[tuple[str, ...]] = [scope + path, path] if scope else [path]
-        candidate: tuple[str, ...]
+        payload: Any = expression.get_payload()
+        path, scope, optional = payload
+        candidates: List[List[str]] = [path]
+        if scope:
+            candidates = [scope + path, path]
+        candidate: List[str]
+        value: ResolvedValue
         # Included documents first see their insertion prefix, then the root configuration.
         for candidate in candidates:
             try:
-                value: ResolvedValue = self._lookup(candidate)
+                value = self._lookup(candidate)
             except ResolutionCycleError:
                 if optional:
                     return ResolvedValue("missing")
                 raise
             if not value.is_missing():
                 return value
-        external: ResolvedValue | None = self._from_provider(path, expression)
+        external: Optional[ResolvedValue] = self._from_provider(path, expression)
         if external is not None:
             return external
         if optional:
             return ResolvedValue("missing")
-        raise HoconResolutionError(f'Unresolved or cyclic substitution ${{{".".join(path)}}}', expression.get_span())
+        name: str = ".".join(path)
+        span: Span = expression.get_span()
+        raise HoconResolutionError(f"Unresolved or cyclic substitution ${{{name}}}", span)
 
-    def _from_provider(self: Self, path: tuple[str, ...], expression: Expression) -> ResolvedValue | None:
+    def _from_provider(self: Self, path: List[str], expression: Expression) -> Optional[ResolvedValue]:
         """
         Ask the supplied provider for a value that the configuration does not give.
 
@@ -201,17 +235,20 @@ class ResolutionSession:
         """
         if self._provider is None:
             return None
+        name: str = ".".join(path)
+        span: Span = expression.get_span()
+        result: LookupResult
         try:
-            result: LookupResult = self._provider.lookup(path)
+            result = self._provider.lookup(path)
         except (OSError, UnicodeError, ValueError) as exc:
-            raise HoconResolutionError(
-                f'Substitution provider failed for {".".join(path)}: {exc}', expression.get_span()
-            ) from exc
+            raise HoconResolutionError(f"Substitution provider failed for {name}: {exc}", span) from exc
         if not result.is_found():
             return None
-        return self._evaluate(ExternalValue.compile(result.get_value(), expression.get_span()))
+        external: Any = result.get_value()
+        compiled: Expression = ExternalValue.compile(external, span)
+        return self._evaluate(compiled)
 
-    def _lookup(self: Self, path: tuple[str, ...]) -> ResolvedValue:
+    def _lookup(self: Self, path: List[str]) -> ResolvedValue:
         """
         Look up a path, using the nearest earlier definition for a field that refers to itself.
 
@@ -220,17 +257,23 @@ class ResolutionSession:
         :return: Selected typed value or explicit missing value.
         :raises HoconResolutionError: A selected dependency fails resolution.
         """
-        prefix: tuple[str, ...]
-        previous: Expression | None
+        bindings: List[Tuple[List[str], Optional[Expression]]] = list(self._bindings)
+        bindings.reverse()
+        prefix: List[str]
+        previous: Optional[Expression]
+        length: int
+        remainder: List[str]
         # Only an ancestor binding can alter a path; unrelated fields retain forward lookup.
-        for prefix, previous in reversed(self._bindings):
-            if path[:len(prefix)] == prefix:
+        for prefix, previous in bindings:
+            length = len(prefix)
+            if path[:length] == prefix:
                 if previous is None:
                     return ResolvedValue("missing")
-                return self._walk(previous, path[len(prefix):])
+                remainder = path[length:]
+                return self._walk(previous, remainder)
         return self._walk(self._root, path)
 
-    def _walk(self: Self, expression: Expression, path: tuple[str, ...]) -> ResolvedValue:
+    def _walk(self: Self, expression: Expression, path: List[str]) -> ResolvedValue:
         """
         Follow an object path without evaluating unrelated fields.
 
@@ -242,17 +285,20 @@ class ResolutionSession:
         """
         value: ResolvedValue = self._evaluate(expression)
         segment: str
+        fields: Dict[str, Expression]
+        child: Optional[Expression]
         # Objects are inspected one field at a time to avoid false sibling cycles.
         for segment in path:
             if value.get_kind() != "object":
                 return ResolvedValue("missing")
-            child: Expression | None = value.get_payload().get(segment)
+            fields = value.get_payload()
+            child = fields.get(segment)
             if child is None:
                 return ResolvedValue("missing")
             value = self._evaluate(child)
         return value
 
-    def _materialize(self: Self, expression: Expression, ancestors: frozenset[Expression]) -> Any:
+    def _materialize(self: Self, expression: Expression, ancestors: FrozenSet[Expression]) -> Any:
         """
         Produce independent Python values and omit missing optional fields or elements.
 
@@ -263,10 +309,11 @@ class ResolutionSession:
         :raises HoconResolutionError: A value cannot be evaluated or the output exceeds the nesting limit.
         :raises ResolutionCycleError: A collection contains itself through substitutions.
         """
+        span: Span = expression.get_span()
         if expression in ancestors:
-            raise ResolutionCycleError("Substitution cycle in an object or array", expression.get_span())
+            raise ResolutionCycleError("Substitution cycle in an object or array", span)
         if len(ancestors) >= self._max_depth:
-            raise HoconResolutionError("Maximum materialization depth exceeded", expression.get_span())
+            raise HoconResolutionError("Maximum materialization depth exceeded", span)
         value: ResolvedValue = self._evaluate(expression)
         if value.is_missing():
             return self._MISSING
@@ -275,7 +322,7 @@ class ResolutionSession:
         ancestors = ancestors | {expression}
         return self._collection(value, ancestors)
 
-    def _collection(self: Self, value: ResolvedValue, ancestors: frozenset[Expression]) -> Any:
+    def _collection(self: Self, value: ResolvedValue, ancestors: FrozenSet[Expression]) -> Any:
         """
         Build a dictionary or list from its child expressions, preserving their order.
 
@@ -286,18 +333,20 @@ class ResolutionSession:
         :raises HoconResolutionError: A child fails resolution.
         """
         child: Expression
+        item: Any
+        payload: Any = value.get_payload()
         if value.get_kind() == "object":
-            result: dict[str, Any] = {}
+            result: Dict[str, Any] = {}
             name: str
             # Omitted optional overrides leave their previous value through the merge operation.
-            for name, child in value.get_payload().items():
-                item: Any = self._materialize(child, ancestors)
+            for name, child in payload.items():
+                item = self._materialize(child, ancestors)
                 if item is not self._MISSING:
                     result[name] = item
             return result
-        items: list[Any] = []
+        items: List[Any] = []
         # Optional missing references remove array elements without introducing null placeholders.
-        for child in value.get_payload():
+        for child in payload:
             item = self._materialize(child, ancestors)
             if item is not self._MISSING:
                 items.append(item)

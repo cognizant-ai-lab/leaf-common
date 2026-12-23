@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from typing import List
 from typing import Self
 
 from leaf_common.utils.hocon_parser.interfaces.include_loader import IncludeLoader
@@ -18,7 +19,7 @@ class FallbackIncludeLoader:
         """
         if not loaders:
             raise ValueError("At least one include loader is required")
-        self._loaders: tuple[IncludeLoader, ...] = tuple(loaders)
+        self._loaders: List[IncludeLoader] = list(loaders)
 
     def load(self: Self, target: str, source_id: str) -> IncludeSource:
         """
@@ -33,12 +34,15 @@ class FallbackIncludeLoader:
         :raises UnicodeError: A resource cannot be decoded.
         :raises ValueError: A loader rejects the requested name.
         """
-        failures: list[str] = []
+        failures: List[str] = []
         loader: IncludeLoader
+        failure: str
         # Fallback is limited to absence; an unreadable existing source must remain an error.
         for loader in self._loaders:
             try:
                 return loader.load(target, source_id)
             except FileNotFoundError as exc:
-                failures.append(str(exc))
-        raise FileNotFoundError(f"Include {target!r} from {source_id!r} is unavailable: " + "; ".join(failures))
+                failure = str(exc)
+                failures.append(failure)
+        reasons: str = "; ".join(failures)
+        raise FileNotFoundError(f"Include {target!r} from {source_id!r} is unavailable: {reasons}")

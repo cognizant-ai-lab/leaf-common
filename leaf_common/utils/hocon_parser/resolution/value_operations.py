@@ -1,3 +1,8 @@
+from typing import Any
+from typing import Dict
+from typing import List
+from typing import Optional
+
 from leaf_common.utils.hocon_parser.diagnostics import Span
 from leaf_common.utils.hocon_parser.resolution.expression import Expression
 from leaf_common.utils.hocon_parser.resolution.hocon_resolution_error import HoconResolutionError
@@ -18,18 +23,26 @@ class ValueOperations:
         """
         if newer.is_missing():
             return older
-        if newer.get_kind() != "object" or older.get_kind() != "object":
+        newer_kind: str = newer.get_kind()
+        older_kind: str = older.get_kind()
+        if newer_kind != "object" or older_kind != "object":
             return newer
-        fields: dict[str, Expression] = dict(older.get_payload())
+        older_fields: Dict[str, Expression] = older.get_payload()
+        fields: Dict[str, Expression] = dict(older_fields)
+        newer_fields: Dict[str, Expression] = newer.get_payload()
         name: str
         value: Expression
+        previous: Optional[Expression]
+        combined: Expression
         # Retain lazy field history so sibling references can see the final merged object.
-        for name, value in newer.get_payload().items():
-            fields[name] = Expression.combine(fields.get(name), value)
+        for name, value in newer_fields.items():
+            previous = fields.get(name)
+            combined = Expression.combine(previous, value)
+            fields[name] = combined
         return ResolvedValue("object", fields)
 
     @staticmethod
-    def _concatenate_scalar(values: list[ResolvedValue], separators: tuple[str, ...]) -> ResolvedValue:
+    def _concatenate_scalar(values: List[ResolvedValue], separators: List[str]) -> ResolvedValue:
         """
         Join scalar parts and keep the text between them.
 
@@ -37,19 +50,23 @@ class ValueOperations:
         :param separators: Original text between adjacent syntax parts.
         :return: Scalar value that holds the joined text.
         """
-        pieces: list[str] = []
+        pieces: List[str] = []
         index: int
         value: ResolvedValue
+        piece: str
         # Scalar concatenation preserves even whitespace adjacent to omitted optional references.
         for index, value in enumerate(values):
             if index:
                 pieces.append(separators[index - 1])
-            pieces.append("" if value.is_missing() else value.get_text())
+            piece = ""
+            if not value.is_missing():
+                piece = value.get_text()
+            pieces.append(piece)
         text: str = "".join(pieces)
         return ResolvedValue("scalar", text, text)
 
     @staticmethod
-    def concatenate(values: list[ResolvedValue], separators: tuple[str, ...], span: Span) -> ResolvedValue:
+    def concatenate(values: List[ResolvedValue], separators: List[str], span: Span) -> ResolvedValue:
         """
         Join arrays, merge objects, or join scalar text while preserving its separators.
 
@@ -59,19 +76,26 @@ class ValueOperations:
         :return: Concatenated value, or missing when every part is missing.
         :raises HoconResolutionError: Scalar, object, and array categories are mixed.
         """
-        category: str | None = None
+        category: Optional[str] = None
         value: ResolvedValue
+        kind: str
         # Missing references contribute the identity element of the surviving value category.
         for value in values:
             if not value.is_missing():
-                if category is not None and category != value.get_kind():
+                kind = value.get_kind()
+                if category is not None and category != kind:
                     raise HoconResolutionError("Cannot concatenate scalar, object, and array values together", span)
-                category = value.get_kind()
+                category = kind
         if category is None:
             return ResolvedValue("missing")
         if category == "scalar":
             return ValueOperations._concatenate_scalar(values, separators)
-        combined = ResolvedValue(category, {} if category == "object" else ())
+        empty: Any = []
+        if category == "object":
+            empty = {}
+        combined: ResolvedValue = ResolvedValue(category, empty)
+        elements: List[Expression]
+        extra: List[Expression]
         # Collection concatenation ignores unquoted separator whitespace.
         for value in values:
             if value.is_missing():
@@ -79,5 +103,7 @@ class ValueOperations:
             if category == "object":
                 combined = ValueOperations.merge(combined, value)
             else:
-                combined = ResolvedValue("array", combined.get_payload() + value.get_payload())
+                elements = combined.get_payload()
+                extra = value.get_payload()
+                combined = ResolvedValue("array", elements + extra)
         return combined

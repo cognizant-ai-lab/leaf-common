@@ -1,30 +1,43 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Self
+from typing import Any
+from typing import Dict
+from typing import List
+from typing import Optional
+from typing import Self
+from typing import TYPE_CHECKING
+from typing import Union
 
 if TYPE_CHECKING:
     from leaf_common.utils.hocon_parser.diagnostics.span import Span
     from leaf_common.utils.hocon_parser.interfaces.syntax_node import SyntaxNode
 
 
-@dataclass(frozen=True, slots=True)
 class Literal:
     """Store a decoded primitive with its original spelling and source location."""
 
-    value: str | int | float | bool | None
-    style: str
-    raw: str
-    span: Span
+    def __init__(self: Self, value: Optional[Union[str, int, float, bool]], style: str, raw: str, span: Span) -> None:
+        """
+        Constructor.
 
-    def get_value(self: Self) -> str | int | float | bool | None:
+        :param value: Decoded token or primitive value.
+        :param style: Lexical spelling category.
+        :param raw: Original source spelling.
+        :param span: Source range of this value.
+        """
+        self._value: Optional[Union[str, int, float, bool]] = value
+        self._style: str = style
+        self._raw: str = raw
+        self._span: Span = span
+
+    def get_value(self: Self) -> Optional[Union[str, int, float, bool]]:
         """
         Return decoded token or primitive value.
 
         :param self: This immutable record.
         :return: Decoded token or primitive value.
         """
-        return self.value
+        return self._value
 
     def get_style(self: Self) -> str:
         """
@@ -33,7 +46,7 @@ class Literal:
         :param self: This immutable record.
         :return: Lexical spelling category.
         """
-        return self.style
+        return self._style
 
     def get_raw(self: Self) -> str:
         """
@@ -42,7 +55,7 @@ class Literal:
         :param self: This immutable record.
         :return: Original source spelling.
         """
-        return self.raw
+        return self._raw
 
     def get_span(self: Self) -> Span:
         """
@@ -51,7 +64,7 @@ class Literal:
         :param self: This immutable record.
         :return: Source range of this value.
         """
-        return self.span
+        return self._span
 
     def get_node_type(self: Self) -> str:
         """
@@ -62,39 +75,39 @@ class Literal:
         """
         return "literal"
 
-    def get_children(self: Self) -> tuple[SyntaxNode, ...]:
+    def get_children(self: Self) -> List[SyntaxNode]:
         """
         Return structural children in source order.
 
         :param self: This immutable syntax node.
         :return: Child nodes, excluding keys and location metadata.
         """
-        return ()
+        return []
 
-    def get_inspection(self: Self) -> dict[str, Any]:
+    def get_inspection(self: Self) -> Dict[str, Any]:
         """
         Return syntax facts for inspection without resolving values.
 
         :param self: This immutable syntax node.
         :return: Include, substitution, or compatibility facts.
         """
-        if self.style == "bare" and self.value in ("True", "False"):
-            return {
-                "code": "capitalized_boolean",
-                "message": f"{self.value} is an unquoted string here; use {str(self.value).lower()} for a boolean.",
-            }
+        if self._style == "bare" and self._value in ("True", "False"):
+            spelling: str = str(self._value)
+            suggestion: str = spelling.lower()
+            message: str = f"{spelling} is an unquoted string here; use {suggestion} for a boolean."
+            return {"code": "capitalized_boolean", "message": message}
         return {}
 
-    def to_data(self: Self) -> dict[str, Any]:
+    def to_data(self: Self) -> Dict[str, Any]:
         """
         Serialize this record into JSON-compatible data.
 
         :param self: This immutable record.
         :return: Field values with an explicit node type tag.
         """
-        result: dict[str, Any] = {"node": "Literal"}
-        result["value"] = self.value
-        result["style"] = self.style
-        result["raw"] = self.raw
-        result["span"] = self.span.to_data()
+        result: Dict[str, Any] = {"node": "Literal"}
+        result["value"] = self._value
+        result["style"] = self._style
+        result["raw"] = self._raw
+        result["span"] = self._span.to_data()
         return result

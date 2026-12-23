@@ -1,4 +1,6 @@
 import unittest
+from typing import Any
+from typing import Dict
 from typing import Self
 
 from leaf_common.utils.hocon_parser import HoconResolutionError, HoconSyntaxError, Resolver
@@ -14,7 +16,8 @@ class TestResolutionCompiler(unittest.TestCase):
 
         :param self: This test case.
         """
-        resolver = Resolver(MappingIncludeLoader({"a": 'include "sub/../b"', "b": 'include "a"'}))
+        loader: MappingIncludeLoader = MappingIncludeLoader({"a": 'include "sub/../b"', "b": 'include "a"'})
+        resolver: Resolver = Resolver(loader)
         with self.assertRaisesRegex(HoconResolutionError, "Include cycle: a -> b -> a"):
             resolver.loads('include "b"', source_id="a")
 
@@ -24,7 +27,10 @@ class TestResolutionCompiler(unittest.TestCase):
 
         :param self: This test case.
         """
-        self.assertEqual(Resolver(MappingIncludeLoader({"a": "x=1"})).loads('include "a"\ninclude "a"'), {"x": 1})
+        loader: MappingIncludeLoader = MappingIncludeLoader({"a": "x=1"})
+        resolver: Resolver = Resolver(loader)
+        value: Dict[str, Any] = resolver.loads('include "a"\ninclude "a"')
+        self.assertEqual(value, {"x": 1})
 
     def test_included_syntax_errors_keep_child_source_locations(self: Self) -> None:
         """
@@ -32,8 +38,10 @@ class TestResolutionCompiler(unittest.TestCase):
 
         :param self: This test case.
         """
+        loader: MappingIncludeLoader = MappingIncludeLoader({"bad": "x="})
+        resolver: Resolver = Resolver(loader)
         with self.assertRaisesRegex(HoconSyntaxError, "bad:1:3:"):
-            Resolver(MappingIncludeLoader({"bad": "x="})).loads('include "bad"')
+            resolver.loads('include "bad"')
 
     def test_include_depth_limit(self: Self) -> None:
         """
@@ -41,11 +49,13 @@ class TestResolutionCompiler(unittest.TestCase):
 
         :param self: This test case.
         """
-        sources: dict[str, str] = {}
+        sources: Dict[str, str] = {}
         index: int
         # Acyclic include chains must still respect the configured combined nesting limit.
         for index in range(10):
             sources[str(index)] = f'include "{index + 1}"'
         sources["10"] = "x=1"
+        loader: MappingIncludeLoader = MappingIncludeLoader(sources)
+        resolver: Resolver = Resolver(loader, max_depth=5)
         with self.assertRaisesRegex(HoconResolutionError, "depth"):
-            Resolver(MappingIncludeLoader(sources), max_depth=5).loads('include "0"')
+            resolver.loads('include "0"')

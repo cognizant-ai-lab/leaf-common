@@ -1,5 +1,6 @@
 import posixpath
 from collections.abc import Mapping
+from typing import Dict
 from typing import Self
 
 from leaf_common.utils.hocon_parser.interfaces.include_source import IncludeSource
@@ -17,12 +18,14 @@ class MappingIncludeLoader:
         :param relative_to_source: True for document-relative names; False for mapping-root names.
         :raises ValueError: Source names are empty, absolute, noncanonical, or escape the logical root.
         """
-        self._sources: dict[str, str] = dict(sources)
-        self._relative_to_source = relative_to_source
+        self._sources: Dict[str, str] = dict(sources)
+        self._relative_to_source: bool = relative_to_source
         name: str
+        canonical: str
         # Canonical keys make equivalent include spellings share the same cycle identity.
         for name in self._sources:
-            if not name or name in (".", "..") or posixpath.normpath(name) != name or name.startswith(("/", "../")):
+            canonical = posixpath.normpath(name)
+            if not name or name in (".", "..") or canonical != name or name.startswith(("/", "../")):
                 raise ValueError(f"Include source name must be a canonical relative path: {name!r}")
 
     def load(self: Self, target: str, source_id: str) -> IncludeSource:
@@ -36,10 +39,14 @@ class MappingIncludeLoader:
         :raises FileNotFoundError: The normalized include name is absent.
         :raises ValueError: The target is absolute or escapes the logical root.
         """
-        base: str = posixpath.dirname(source_id) if self._relative_to_source else ""
-        name: str = posixpath.normpath(posixpath.join(base, target))
+        base: str = ""
+        if self._relative_to_source:
+            base = posixpath.dirname(source_id)
+        joined: str = posixpath.join(base, target)
+        name: str = posixpath.normpath(joined)
         if not target or target.startswith("/") or name in (".", "..") or name.startswith(("/", "../")):
             raise ValueError(f"Include target escapes the logical root: {target!r} from {source_id!r}")
         if name not in self._sources:
             raise FileNotFoundError(f"Include {target!r} from {source_id!r} resolves to missing source {name!r}")
-        return IncludeSource(name, self._sources.get(name, ""))
+        source_text: str = self._sources.get(name, "")
+        return IncludeSource(name, source_text)

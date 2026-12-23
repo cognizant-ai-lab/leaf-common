@@ -1,4 +1,5 @@
-from typing import Protocol, Self
+from typing import Protocol
+from typing import Self
 
 from leaf_common.utils.hocon_parser.interfaces.include_source import IncludeSource
 

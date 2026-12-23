@@ -1,7 +1,10 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Self
+from typing import Any
+from typing import Dict
+from typing import List
+from typing import Self
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from leaf_common.utils.hocon_parser.ast import Value
@@ -10,14 +13,22 @@ if TYPE_CHECKING:
     from leaf_common.utils.hocon_parser.interfaces.syntax_node import SyntaxNode
 
 
-@dataclass(frozen=True, slots=True)
 class Assignment:
     """Preserve one field assignment without merging duplicate keys."""
 
-    key: Key
-    operator: str
-    value: Value
-    span: Span
+    def __init__(self: Self, key: Key, operator: str, value: Value, span: Span) -> None:
+        """
+        Constructor.
+
+        :param key: Literal assignment key.
+        :param operator: Assignment operator spelling.
+        :param value: Decoded token or primitive value.
+        :param span: Source range of this value.
+        """
+        self._key: Key = key
+        self._operator: str = operator
+        self._value: Value = value
+        self._span: Span = span
 
     def get_key(self: Self) -> Key:
         """
@@ -26,7 +37,7 @@ class Assignment:
         :param self: This immutable record.
         :return: Literal assignment key.
         """
-        return self.key
+        return self._key
 
     def get_operator(self: Self) -> str:
         """
@@ -35,7 +46,7 @@ class Assignment:
         :param self: This immutable record.
         :return: Assignment operator spelling.
         """
-        return self.operator
+        return self._operator
 
     def get_value(self: Self) -> Value:
         """
@@ -44,7 +55,7 @@ class Assignment:
         :param self: This immutable record.
         :return: Decoded token or primitive value.
         """
-        return self.value
+        return self._value
 
     def get_span(self: Self) -> Span:
         """
@@ -53,7 +64,7 @@ class Assignment:
         :param self: This immutable record.
         :return: Source range of this value.
         """
-        return self.span
+        return self._span
 
     def get_node_type(self: Self) -> str:
         """
@@ -64,39 +75,39 @@ class Assignment:
         """
         return "assignment"
 
-    def get_children(self: Self) -> tuple[SyntaxNode, ...]:
+    def get_children(self: Self) -> List[SyntaxNode]:
         """
         Return structural children in source order.
 
         :param self: This immutable syntax node.
         :return: Child nodes, excluding keys and location metadata.
         """
-        return (self.value,)
+        return [self._value]
 
-    def get_inspection(self: Self) -> dict[str, Any]:
+    def get_inspection(self: Self) -> Dict[str, Any]:
         """
         Return syntax facts for inspection without resolving values.
 
         :param self: This immutable syntax node.
         :return: Include, substitution, or compatibility facts.
         """
-        if self.operator == "+=":
+        if self._operator == "+=":
             return {
                 "code": "append_requires_resolution",
                 "message": "+= is preserved for the resolver. Standard HOCON appends to arrays, not strings.",
             }
         return {}
 
-    def to_data(self: Self) -> dict[str, Any]:
+    def to_data(self: Self) -> Dict[str, Any]:
         """
         Serialize this record into JSON-compatible data.
 
         :param self: This immutable record.
         :return: Field values with an explicit node type tag.
         """
-        result: dict[str, Any] = {"node": "Assignment"}
-        result["key"] = self.key.to_data()
-        result["operator"] = self.operator
-        result["value"] = self.value.to_data()
-        result["span"] = self.span.to_data()
+        result: Dict[str, Any] = {"node": "Assignment"}
+        result["key"] = self._key.to_data()
+        result["operator"] = self._operator
+        result["value"] = self._value.to_data()
+        result["span"] = self._span.to_data()
         return result

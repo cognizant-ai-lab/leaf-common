@@ -1,4 +1,8 @@
 import json
+from typing import Any
+from typing import Dict
+from typing import List
+from typing import Optional
 from typing import Self
 
 from leaf_common.utils.hocon_parser.diagnostics import HoconSyntaxError, Position, Span
@@ -29,11 +33,11 @@ class Lexer:
         :param text: Source text already in memory.
         :param source_id: Logical identifier used only in diagnostics.
         """
-        self.text = text
-        self.source_id = source_id
-        self.offset = 0
-        self.line = 1
-        self.column = 1
+        self.text: str = text
+        self.source_id: str = source_id
+        self.offset: int = 0
+        self.line: int = 1
+        self.column: int = 1
 
     def _position(self: Self) -> Position:
         """
@@ -51,8 +55,10 @@ class Lexer:
         :param self: This instance.
         :param end: Exclusive ending offset or source range.
         """
+        char: str
+        # Count one character for each pass over the consumed range.
         while self.offset < end:
-            char: str = self.text[self.offset]
+            char = self.text[self.offset]
             if char == "\r":
                 self.line += 1
                 self.column = 1
@@ -64,7 +70,7 @@ class Lexer:
                 self.column += 1
             self.offset += 1
 
-    def _emit(self: Self, kind: TokenKind, end: int, value: str | None = None) -> Token:
+    def _emit(self: Self, kind: TokenKind, end: int, value: Optional[str] = None) -> Token:
         """
         Consume source text and create a token with its source range.
 
@@ -77,7 +83,12 @@ class Lexer:
         start: Position = self._position()
         raw: str = self.text[self.offset: end]
         self._advance(end)
-        return Token(kind, raw, raw if value is None else value, Span(self.source_id, start, self._position()))
+        stop: Position = self._position()
+        span: Span = Span(self.source_id, start, stop)
+        decoded: str = raw
+        if value is not None:
+            decoded = value
+        return Token(kind, raw, decoded, span)
 
     def _error(self: Self, message: str) -> HoconSyntaxError:
         """
@@ -88,7 +99,8 @@ class Lexer:
         :return: Syntax error ready to raise.
         """
         position: Position = self._position()
-        return HoconSyntaxError(message, Span(self.source_id, position, position))
+        span: Span = Span(self.source_id, position, position)
+        return HoconSyntaxError(message, span)
 
     def _quoted(self: Self) -> Token:
         """
@@ -99,16 +111,26 @@ class Lexer:
         :raises HoconSyntaxError: Malformed or unterminated quoted text.
         """
         end: int = self.offset + 1
+        char: str
+        raw: str
+        value: str
+        details: Dict[str, Any]
+        reason: Optional[str]
+        error: HoconSyntaxError
+        # Read one character for each pass until the closing quote.
         while end < len(self.text):
-            char: str = self.text[end]
+            char = self.text[end]
             if char in "\r\n":
                 raise self._error("Unterminated quoted string; use triple quotes for multiline text")
             if char == '"':
-                raw: str = self.text[self.offset: end + 1]
+                raw = self.text[self.offset: end + 1]
                 try:
-                    value: str = json.loads(raw)
+                    value = json.loads(raw)
                 except json.JSONDecodeError as exc:
-                    raise self._error(f"Invalid quoted string: {vars(exc).get('msg')}") from exc
+                    details = vars(exc)
+                    reason = details.get("msg")
+                    error = self._error(f"Invalid quoted string: {reason}")
+                    raise error from exc
                 return self._emit(TokenKind.STRING, end + 1, value)
             if char == "\\":
                 if end + 1 < len(self.text) and self.text[end + 1] in "\r\n":
@@ -159,8 +181,10 @@ class Lexer:
         :raises HoconSyntaxError: Unsupported unquoted character.
         """
         end: int = self.offset
+        char: str
+        # Read one character for each pass until a boundary.
         while end < len(self.text):
-            char: str = self.text[end]
+            char = self.text[end]
             if self._is_bare_boundary(char, end):
                 break
             if ord(char) < 32:
@@ -170,7 +194,7 @@ class Lexer:
             raise self._error(f"Unexpected character {self.text[self.offset]!r}")
         return self._emit(TokenKind.BARE, end)
 
-    def tokenize(self: Self) -> tuple[Token, ...]:
+    def tokenize(self: Self) -> List[Token]:
         """
         Return tokens ending with EOF, excluding comments and horizontal whitespace.
 
@@ -178,35 +202,47 @@ class Lexer:
         :return: Immutable token sequence including EOF.
         :raises HoconSyntaxError: Malformed or unsupported lexical input.
         """
-        tokens: list[Token] = []
+        tokens: List[Token] = []
+        char: str
+        end: int
+        token: Token
+        punctuation: Optional[TokenKind]
+        # Read one lexical item for each pass over the remaining text.
         while self.offset < len(self.text):
-            char: str = self.text[self.offset]
+            char = self.text[self.offset]
             if char in "\r\n":
-                end: int = self.offset + (2 if self.text.startswith("\r\n", self.offset) else 1)
-                tokens.append(self._emit(TokenKind.NEWLINE, end))
+                end = self._newline_end()
+                token = self._emit(TokenKind.NEWLINE, end)
+                tokens.append(token)
             elif char.isspace() or char == "\ufeff":
                 self._advance(self.offset + 1)
             elif char == "#" or self.text.startswith("//", self.offset):
                 self._skip_comment()
             elif self.text.startswith('"""', self.offset):
-                tokens.append(self._multiline())
+                token = self._multiline()
+                tokens.append(token)
             elif char == '"':
-                tokens.append(self._quoted())
+                token = self._quoted()
+                tokens.append(token)
             elif self.text.startswith("${", self.offset):
-                tokens.append(self._substitution())
+                token = self._substitution()
+                tokens.append(token)
             elif self.text.startswith("+=", self.offset):
-                tokens.append(self._emit(TokenKind.APPEND, self.offset + 2))
+                token = self._emit(TokenKind.APPEND, self.offset + 2)
+                tokens.append(token)
             else:
-                punctuation: TokenKind | None = self._PUNCTUATION.get(char)
+                punctuation = self._PUNCTUATION.get(char)
                 if punctuation is not None:
-                    tokens.append(self._emit(punctuation, self.offset + 1))
+                    token = self._emit(punctuation, self.offset + 1)
                 else:
-                    tokens.append(self._bare())
-        tokens.append(self._emit(TokenKind.EOF, self.offset))
-        return tuple(tokens)
+                    token = self._bare()
+                tokens.append(token)
+        token = self._emit(TokenKind.EOF, self.offset)
+        tokens.append(token)
+        return list(tokens)
 
     @staticmethod
-    def from_text(text: str, *, source_id: str = "<string>") -> tuple[Token, ...]:
+    def from_text(text: str, *, source_id: str = "<string>") -> List[Token]:
         """
         Tokenize in-memory text without opening the source identifier.
 
@@ -215,7 +251,19 @@ class Lexer:
         :return: Immutable token sequence including EOF.
         :raises HoconSyntaxError: Malformed or unsupported lexical input.
         """
-        return Lexer(text, source_id).tokenize()
+        lexer: Lexer = Lexer(text, source_id)
+        return lexer.tokenize()
+
+    def _newline_end(self: Self) -> int:
+        """
+        Find the end of the line ending at the current position.
+
+        :param self: This lexer.
+        :return: Exclusive ending offset, counting CRLF as one line ending.
+        """
+        if self.text.startswith("\r\n", self.offset):
+            return self.offset + 2
+        return self.offset + 1
 
     def _skip_comment(self: Self) -> None:
         """
@@ -239,7 +287,9 @@ class Lexer:
         :return: True when the current bare token must stop.
         """
         delimiter: bool = char in self._PUNCTUATION or char in self._FORBIDDEN or char in "\ufeff#"
-        return char.isspace() or delimiter or self.text.startswith("//", offset) or self.text.startswith("+=", offset)
+        comment: bool = self.text.startswith("//", offset)
+        append: bool = self.text.startswith("+=", offset)
+        return char.isspace() or delimiter or comment or append
 
 
 tokenize = Lexer.from_text

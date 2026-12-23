@@ -4,7 +4,10 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from typing import Any, Self
+from typing import Any
+from typing import Dict
+from typing import List
+from typing import Self
 from unittest.mock import patch
 
 from leaf_common.utils.hocon_parser.cli import main
@@ -19,12 +22,17 @@ class TestCli(unittest.TestCase):
 
         :param self: This instance.
         """
-        output = io.StringIO()
-        with patch("sys.stdin", io.StringIO("x=${name}")), contextlib.redirect_stdout(output):
-            self.assertEqual(main(["--source-id", "memory/example"]), 0)
-        result: dict[str, Any] = json.loads(output.getvalue())
+        output: io.StringIO = io.StringIO()
+        source: io.StringIO = io.StringIO("x=${name}")
+        status: int = 1
+        with patch("sys.stdin", source), contextlib.redirect_stdout(output):
+            status = main(["--source-id", "memory/example"])
+        self.assertEqual(status, 0)
+        encoded: str = output.getvalue()
+        result: Dict[str, Any] = json.loads(encoded)
         self.assertFalse(result.get("resolved"))
-        self.assertEqual(result.get("counts").get("Substitution"), 1)
+        counts: Dict[str, int] = result.get("counts")
+        self.assertEqual(counts.get("Substitution"), 1)
         self.assertEqual(result.get("source_id"), "memory/example")
 
     def test_stdin_ast(self: Self) -> None:
@@ -33,10 +41,15 @@ class TestCli(unittest.TestCase):
 
         :param self: This instance.
         """
-        output = io.StringIO()
-        with patch("sys.stdin", io.StringIO("a=1")), contextlib.redirect_stdout(output):
-            self.assertEqual(main(["--ast"]), 0)
-        self.assertEqual(json.loads(output.getvalue()).get("node"), "Document")
+        output: io.StringIO = io.StringIO()
+        source: io.StringIO = io.StringIO("a=1")
+        status: int = 1
+        with patch("sys.stdin", source), contextlib.redirect_stdout(output):
+            status = main(["--ast"])
+        self.assertEqual(status, 0)
+        encoded: str = output.getvalue()
+        result: Dict[str, Any] = json.loads(encoded)
+        self.assertEqual(result.get("node"), "Document")
 
     def test_syntax_error_has_nonzero_exit_and_diagnostic(self: Self) -> None:
         """
@@ -44,10 +57,14 @@ class TestCli(unittest.TestCase):
 
         :param self: This instance.
         """
-        with (patch("sys.stdin", io.StringIO("x=")),
+        source: io.StringIO = io.StringIO("x=")
+        status: int = 0
+        with (patch("sys.stdin", source),
               self.assertLogs("leaf_common.utils.hocon_parser.cli", level="ERROR") as logs):
-            self.assertEqual(main([]), 1)
-        self.assertIn("<stdin>:1:3:", str(logs))
+            status = main([])
+        self.assertEqual(status, 1)
+        recorded: str = str(logs)
+        self.assertIn("<stdin>:1:3:", recorded)
 
     def test_missing_file_is_reported(self: Self) -> None:
         """
@@ -55,11 +72,14 @@ class TestCli(unittest.TestCase):
 
         :param self: This instance.
         """
-        with patch("leaf_common.utils.hocon_parser.cli.Path.read_text",
-                   side_effect=FileNotFoundError("missing source")):
+        failure: FileNotFoundError = FileNotFoundError("missing source")
+        status: int = 0
+        with patch("leaf_common.utils.hocon_parser.cli.Path.read_text", side_effect=failure):
             with self.assertLogs("leaf_common.utils.hocon_parser.cli", level="ERROR") as logs:
-                self.assertEqual(main(["missing.hocon"]), 1)
-        self.assertIn("missing source", str(logs))
+                status = main(["missing.hocon"])
+        self.assertEqual(status, 1)
+        recorded: str = str(logs)
+        self.assertIn("missing source", recorded)
 
     def test_resolution_requires_explicit_environment_selection(self: Self) -> None:
         """
@@ -67,11 +87,16 @@ class TestCli(unittest.TestCase):
 
         :param self: This test case.
         """
-        output = io.StringIO()
+        output: io.StringIO = io.StringIO()
+        source: io.StringIO = io.StringIO("a=${TOKEN}")
+        status: int = 1
         with patch.dict("os.environ", {"TOKEN": "literal"}, clear=True):
-            with patch("sys.stdin", io.StringIO("a=${TOKEN}")), contextlib.redirect_stdout(output):
-                self.assertEqual(main(["--resolve", "--environment"]), 0)
-        self.assertEqual(json.loads(output.getvalue()), {"a": "literal"})
+            with patch("sys.stdin", source), contextlib.redirect_stdout(output):
+                status = main(["--resolve", "--environment"])
+        self.assertEqual(status, 0)
+        encoded: str = output.getvalue()
+        result: Dict[str, Any] = json.loads(encoded)
+        self.assertEqual(result, {"a": "literal"})
 
     def test_adapter_options_require_resolution(self: Self) -> None:
         """
@@ -79,10 +104,17 @@ class TestCli(unittest.TestCase):
 
         :param self: This test case.
         """
-        arguments: list[str]
+        combinations: List[List[str]] = [
+            ["--environment"],
+            ["--resolve", "--ast"],
+            ["--resolve", "--include-policy", "root"],
+        ]
+        arguments: List[str]
+        errors: io.StringIO
         # Each invalid option combination must produce a usage error.
-        for arguments in (["--environment"], ["--resolve", "--ast"], ["--resolve", "--include-policy", "root"]):
-            with self.subTest(arguments=arguments), contextlib.redirect_stderr(io.StringIO()):
+        for arguments in combinations:
+            errors = io.StringIO()
+            with self.subTest(arguments=arguments), contextlib.redirect_stderr(errors):
                 with self.assertRaises(SystemExit):
                     main(arguments)
 
@@ -92,12 +124,22 @@ class TestCli(unittest.TestCase):
 
         :param self: This test case.
         """
+        output: io.StringIO = io.StringIO()
+        source: io.StringIO = io.StringIO('include "defaults.hocon"\nhost=${HOST}')
+        status: int = 1
+        root: Path
+        include_path: Path
+        arguments: List[str]
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "defaults.hocon").write_text("port=8000", encoding="utf-8")
-            output = io.StringIO()
+            include_path = root / "defaults.hocon"
+            include_path.write_text("port=8000", encoding="utf-8")
+            arguments = ["--resolve", "--include-root", directory, "--environment"]
             with patch.dict("os.environ", {"HOST": "localhost"}, clear=True):
-                with patch("sys.stdin", io.StringIO('include "defaults.hocon"\nhost=${HOST}')):
+                with patch("sys.stdin", source):
                     with contextlib.redirect_stdout(output):
-                        self.assertEqual(main(["--resolve", "--include-root", directory, "--environment"]), 0)
-            self.assertEqual(json.loads(output.getvalue()), {"port": 8000, "host": "localhost"})
+                        status = main(arguments)
+        self.assertEqual(status, 0)
+        encoded: str = output.getvalue()
+        result: Dict[str, Any] = json.loads(encoded)
+        self.assertEqual(result, {"port": 8000, "host": "localhost"})

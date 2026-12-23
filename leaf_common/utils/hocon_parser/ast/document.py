@@ -1,7 +1,10 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Self
+from typing import Any
+from typing import Dict
+from typing import List
+from typing import Self
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from leaf_common.utils.hocon_parser.ast.object import Object
@@ -9,12 +12,18 @@ if TYPE_CHECKING:
     from leaf_common.utils.hocon_parser.interfaces.syntax_node import SyntaxNode
 
 
-@dataclass(frozen=True, slots=True)
 class Document:
     """Own the root syntax object and the complete document location."""
 
-    root: Object
-    span: Span
+    def __init__(self: Self, root: Object, span: Span) -> None:
+        """
+        Constructor.
+
+        :param root: Root object of the document.
+        :param span: Source range of this value.
+        """
+        self._root: Object = root
+        self._span: Span = span
 
     def get_root(self: Self) -> Object:
         """
@@ -23,7 +32,7 @@ class Document:
         :param self: This immutable record.
         :return: Root object of the document.
         """
-        return self.root
+        return self._root
 
     def get_span(self: Self) -> Span:
         """
@@ -32,7 +41,7 @@ class Document:
         :param self: This immutable record.
         :return: Source range of this value.
         """
-        return self.span
+        return self._span
 
     def get_node_type(self: Self) -> str:
         """
@@ -43,16 +52,16 @@ class Document:
         """
         return "document"
 
-    def get_children(self: Self) -> tuple[SyntaxNode, ...]:
+    def get_children(self: Self) -> List[SyntaxNode]:
         """
         Return structural children in source order.
 
         :param self: This immutable syntax node.
         :return: Child nodes, excluding keys and location metadata.
         """
-        return (self.root,)
+        return [self._root]
 
-    def get_inspection(self: Self) -> dict[str, Any]:
+    def get_inspection(self: Self) -> Dict[str, Any]:
         """
         Return syntax facts for inspection without resolving values.
 
@@ -61,14 +70,14 @@ class Document:
         """
         return {}
 
-    def to_data(self: Self) -> dict[str, Any]:
+    def to_data(self: Self) -> Dict[str, Any]:
         """
         Serialize this record into JSON-compatible data.
 
         :param self: This immutable record.
         :return: Field values with an explicit node type tag.
         """
-        result: dict[str, Any] = {"node": "Document"}
-        result["root"] = self.root.to_data()
-        result["span"] = self.span.to_data()
+        result: Dict[str, Any] = {"node": "Document"}
+        result["root"] = self._root.to_data()
+        result["span"] = self._span.to_data()
         return result

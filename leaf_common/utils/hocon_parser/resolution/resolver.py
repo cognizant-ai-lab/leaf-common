@@ -1,7 +1,12 @@
-from typing import Any, Self
+from typing import Any
+from typing import Dict
+from typing import Optional
+from typing import Self
 
 from leaf_common.utils.hocon_parser.ast import Document
+from leaf_common.utils.hocon_parser.diagnostics import Span
 from leaf_common.utils.hocon_parser.parser import Parser
+from leaf_common.utils.hocon_parser.resolution.expression import Expression
 from leaf_common.utils.hocon_parser.resolution.hocon_resolution_error import HoconResolutionError
 from leaf_common.utils.hocon_parser.interfaces.include_loader import IncludeLoader
 from leaf_common.utils.hocon_parser.resolution.resolution_compiler import ResolutionCompiler
@@ -14,8 +19,8 @@ class Resolver:
 
     def __init__(
         self: Self,
-        include_loader: IncludeLoader | None = None,
-        substitution_provider: SubstitutionProvider | None = None,
+        include_loader: Optional[IncludeLoader] = None,
+        substitution_provider: Optional[SubstitutionProvider] = None,
         max_depth: int = 128,
     ) -> None:
         """
@@ -29,11 +34,11 @@ class Resolver:
         """
         if not 1 <= max_depth <= 128:
             raise ValueError("max_depth must be between 1 and 128")
-        self._include_loader = include_loader
-        self._substitution_provider = substitution_provider
-        self._max_depth = max_depth
+        self._include_loader: Optional[IncludeLoader] = include_loader
+        self._substitution_provider: Optional[SubstitutionProvider] = substitution_provider
+        self._max_depth: int = max_depth
 
-    def resolve(self: Self, document: Document) -> dict[str, Any]:
+    def resolve(self: Self, document: Document) -> Dict[str, Any]:
         """
         Resolve a document using fresh compilation and evaluation state.
 
@@ -43,13 +48,20 @@ class Resolver:
         :raises HoconSyntaxError: An included document contains invalid syntax.
         :raises HoconResolutionError: Loading, required references, types, cycles, or limits fail.
         """
+        compiler: ResolutionCompiler
+        root: Expression
+        session: ResolutionSession
+        span: Span
         try:
-            root = ResolutionCompiler(self._include_loader, self._max_depth).compile(document)
-            return ResolutionSession(root, self._substitution_provider, self._max_depth).resolve()
+            compiler = ResolutionCompiler(self._include_loader, self._max_depth)
+            root = compiler.compile(document)
+            session = ResolutionSession(root, self._substitution_provider, self._max_depth)
+            return session.resolve()
         except RecursionError as exc:
-            raise HoconResolutionError("Resolution exceeds the Python recursion limit", document.get_span()) from exc
+            span = document.get_span()
+            raise HoconResolutionError("Resolution exceeds the Python recursion limit", span) from exc
 
-    def loads(self: Self, text: str, *, source_id: str = "<string>") -> dict[str, Any]:
+    def loads(self: Self, text: str, *, source_id: str = "<string>") -> Dict[str, Any]:
         """
         Parse supplied text and resolve its values through the configured interfaces.
 
@@ -60,4 +72,5 @@ class Resolver:
         :raises HoconSyntaxError: Root or included text contains invalid syntax.
         :raises HoconResolutionError: Resolution fails.
         """
-        return self.resolve(Parser.from_text(text, source_id=source_id))
+        document: Document = Parser.from_text(text, source_id=source_id)
+        return self.resolve(document)

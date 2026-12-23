@@ -1,4 +1,6 @@
-from typing import Protocol, Self
+from typing import List
+from typing import Protocol
+from typing import Self
 
 from leaf_common.utils.hocon_parser.interfaces.lookup_result import LookupResult
 
@@ -6,7 +8,7 @@ from leaf_common.utils.hocon_parser.interfaces.lookup_result import LookupResult
 class SubstitutionProvider(Protocol):
     """Supply external fallback values after configuration lookup finds no value."""
 
-    def lookup(self: Self, path: tuple[str, ...]) -> LookupResult:
+    def lookup(self: Self, path: List[str]) -> LookupResult:
         """
         Look up a path without parsing or recursively resolving its returned value.
 

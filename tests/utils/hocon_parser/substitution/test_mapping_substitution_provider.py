@@ -1,6 +1,10 @@
 import unittest
-from typing import Any, Self
+from typing import Any
+from typing import Dict
+from typing import List
+from typing import Self
 
+from leaf_common.utils.hocon_parser.interfaces.lookup_result import LookupResult
 from leaf_common.utils.hocon_parser.substitution.mapping_substitution_provider import MappingSubstitutionProvider
 
 
@@ -13,10 +17,12 @@ class TestMappingSubstitutionProvider(unittest.TestCase):
 
         :param self: This test case.
         """
-        provider = MappingSubstitutionProvider({"a": {"x": None}})
-        self.assertTrue(provider.lookup(("a", "x")).is_found())
-        self.assertIsNone(provider.lookup(("a", "x")).get_value())
-        self.assertFalse(provider.lookup(("a", "missing")).is_found())
+        provider: MappingSubstitutionProvider = MappingSubstitutionProvider({"a": {"x": None}})
+        present: LookupResult = provider.lookup(["a", "x"])
+        self.assertTrue(present.is_found())
+        self.assertIsNone(present.get_value())
+        absent: LookupResult = provider.lookup(["a", "missing"])
+        self.assertFalse(absent.is_found())
 
     def test_arrays_are_not_indexed_by_path(self: Self) -> None:
         """
@@ -24,7 +30,9 @@ class TestMappingSubstitutionProvider(unittest.TestCase):
 
         :param self: This test case.
         """
-        self.assertFalse(MappingSubstitutionProvider({"a": [1]}).lookup(("a", "0")).is_found())
+        provider: MappingSubstitutionProvider = MappingSubstitutionProvider({"a": [1]})
+        result: LookupResult = provider.lookup(["a", "0"])
+        self.assertFalse(result.is_found())
 
     def test_values_are_copied_on_input_and_lookup(self: Self) -> None:
         """
@@ -32,8 +40,12 @@ class TestMappingSubstitutionProvider(unittest.TestCase):
 
         :param self: This test case.
         """
-        source: dict[str, Any] = {"a": [1]}
-        provider = MappingSubstitutionProvider(source)
-        source.get("a").append(2)
-        provider.lookup(("a",)).get_value().append(3)
-        self.assertEqual(provider.lookup(("a",)).get_value(), [1])
+        source: Dict[str, Any] = {"a": [1]}
+        provider: MappingSubstitutionProvider = MappingSubstitutionProvider(source)
+        original: List[Any] = source.get("a")
+        original.append(2)
+        first: LookupResult = provider.lookup(["a"])
+        copied: List[Any] = first.get_value()
+        copied.append(3)
+        second: LookupResult = provider.lookup(["a"])
+        self.assertEqual(second.get_value(), [1])

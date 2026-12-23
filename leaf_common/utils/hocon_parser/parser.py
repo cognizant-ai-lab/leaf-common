@@ -1,6 +1,10 @@
 import math
 import re
+from typing import FrozenSet
+from typing import List
+from typing import Optional
 from typing import Self
+from typing import Union
 
 from leaf_common.utils.hocon_parser.ast import (
     Array,
@@ -23,9 +27,9 @@ from leaf_common.utils.hocon_parser.tokens import Token, TokenKind
 class Parser:
     """Recursive-descent parser for the documented stage-one syntax contract."""
 
-    _IDENTIFIER = re.compile("[A-Za-z_][A-Za-z_0-9-]*\\Z")
-    _NUMBER = re.compile("-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?\\Z")
-    _ATOMS = frozenset(
+    _IDENTIFIER: re.Pattern = re.compile("[A-Za-z_][A-Za-z_0-9-]*\\Z")
+    _NUMBER: re.Pattern = re.compile("-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?\\Z")
+    _ATOMS: FrozenSet[TokenKind] = frozenset(
         {
             TokenKind.STRING,
             TokenKind.MULTILINE_STRING,
@@ -49,11 +53,11 @@ class Parser:
         """
         if not 1 <= max_depth <= 128:
             raise ValueError("max_depth must be between 1 and 128")
-        self.text = text
-        self.source_id = source_id
-        self.max_depth = max_depth
-        self.tokens = tokenize(text, source_id=source_id)
-        self.index = 0
+        self.text: str = text
+        self.source_id: str = source_id
+        self.max_depth: int = max_depth
+        self.tokens: List[Token] = tokenize(text, source_id=source_id)
+        self.index: int = 0
 
     def _peek(self: Self) -> Token:
         """
@@ -85,9 +89,11 @@ class Parser:
         :param end: Exclusive ending offset or source range.
         :return: Combined source range.
         """
-        return Span(self.source_id, start.get_start(), end.get_end())
+        begin: Position = start.get_start()
+        finish: Position = end.get_end()
+        return Span(self.source_id, begin, finish)
 
-    def _error(self: Self, message: str, token: Token | None = None) -> HoconSyntaxError:
+    def _error(self: Self, message: str, token: Optional[Token] = None) -> HoconSyntaxError:
         """
         Create a syntax error at a supplied token or the current token.
 
@@ -96,7 +102,11 @@ class Parser:
         :param token: Offending token, or None to use the next token.
         :return: Syntax error ready to raise.
         """
-        return HoconSyntaxError(message, (token or self._peek()).get_span())
+        offender: Optional[Token] = token
+        if offender is None:
+            offender = self._peek()
+        span: Span = offender.get_span()
+        return HoconSyntaxError(message, span)
 
     def _newlines(self: Self) -> bool:
         """
@@ -105,10 +115,15 @@ class Parser:
         :param self: This instance.
         :return: True if at least one newline is consumed.
         """
-        found = False
-        while self._peek().get_kind() == TokenKind.NEWLINE:
+        found: bool = False
+        token: Token = self._peek()
+        kind: TokenKind = token.get_kind()
+        # Consume one newline token for each pass.
+        while kind == TokenKind.NEWLINE:
             self._take()
             found = True
+            token = self._peek()
+            kind = token.get_kind()
         return found
 
     def _depth(self: Self, depth: int) -> None:
@@ -131,13 +146,22 @@ class Parser:
         :raises HoconSyntaxError: Malformed or unsupported syntax.
         """
         self._newlines()
-        if self._peek().get_kind() == TokenKind.LEFT_BRACKET:
+        token: Token = self._peek()
+        kind: TokenKind = token.get_kind()
+        if kind == TokenKind.LEFT_BRACKET:
             raise self._error("Root arrays are outside the supported subset")
-        root: Object = self._object(1, braced=self._peek().get_kind() == TokenKind.LEFT_BRACE)
+        braced: bool = kind == TokenKind.LEFT_BRACE
+        root: Object = self._object(1, braced=braced)
         self._newlines()
-        if self._peek().get_kind() != TokenKind.EOF:
+        token = self._peek()
+        kind = token.get_kind()
+        if kind != TokenKind.EOF:
             raise self._error("Unexpected content after the root object")
-        return Document(root, Span(self.source_id, Position(0, 1, 1), self._peek().get_span().get_end()))
+        end_span: Span = token.get_span()
+        end: Position = end_span.get_end()
+        start: Position = Position(0, 1, 1)
+        span: Span = Span(self.source_id, start, end)
+        return Document(root, span)
 
     def _separator(self: Self, closing: TokenKind) -> None:
         """
@@ -147,17 +171,24 @@ class Parser:
         :param closing: Expected closing token after the final entry.
         :raises HoconSyntaxError: Missing delimiter or repeated comma.
         """
-        if self._peek().get_kind() == TokenKind.COMMA:
+        closing_name: str = str(closing)
+        token: Token = self._peek()
+        kind: TokenKind = token.get_kind()
+        if kind == TokenKind.COMMA:
             self._take()
             self._newlines()
-            if self._peek().get_kind() == TokenKind.COMMA:
+            token = self._peek()
+            kind = token.get_kind()
+            if kind == TokenKind.COMMA:
                 raise self._error("Repeated commas are not allowed")
         elif self._newlines():
-            if self._peek().get_kind() == TokenKind.COMMA:
+            token = self._peek()
+            kind = token.get_kind()
+            if kind == TokenKind.COMMA:
                 self._take()
                 self._newlines()
-        elif self._peek().get_kind() != closing:
-            raise self._error(f"Expected a comma, newline, or {str(closing)!r}")
+        elif kind != closing:
+            raise self._error(f"Expected a comma, newline, or {closing_name!r}")
 
     def _object(self: Self, depth: int, *, braced: bool = True) -> Object:
         """
@@ -170,22 +201,38 @@ class Parser:
         :raises HoconSyntaxError: Malformed or unterminated object.
         """
         self._depth(depth)
-        start: Span = self._peek().get_span()
+        token: Token = self._peek()
+        start: Span = token.get_span()
         if braced:
             self._take()
-        closing: TokenKind = TokenKind.RIGHT_BRACE if braced else TokenKind.EOF
+        closing: TokenKind = TokenKind.EOF
+        if braced:
+            closing = TokenKind.RIGHT_BRACE
         self._newlines()
-        entries: list[Entry] = []
-        while self._peek().get_kind() != closing:
-            if self._peek().get_kind() == TokenKind.EOF:
+        entries: List[Entry] = []
+        kind: TokenKind
+        value: str
+        entry: Entry
+        # Read one entry for each pass until the closing token.
+        while True:
+            token = self._peek()
+            kind = token.get_kind()
+            if kind == closing:
+                break
+            if kind == TokenKind.EOF:
                 raise self._error("Unterminated object; expected '}'")
-            if self._peek().get_kind() == TokenKind.BARE and self._peek().get_value() == "include":
-                entries.append(self._include())
+            value = token.get_value()
+            if kind == TokenKind.BARE and value == "include":
+                entry = self._include()
             else:
-                entries.append(self._assignment(depth))
+                entry = self._assignment(depth)
+            entries.append(entry)
             self._separator(closing)
-        end: Span = self._take().get_span()
-        return Object(tuple(entries), braced, self._span(start, end))
+        end_token: Token = self._take()
+        end: Span = end_token.get_span()
+        span: Span = self._span(start, end)
+        ordered: List[Entry] = list(entries)
+        return Object(ordered, braced, span)
 
     def _include(self: Self) -> Include:
         """
@@ -195,21 +242,21 @@ class Parser:
         :return: Unresolved include node.
         :raises HoconSyntaxError: Unsupported include target or modifier.
         """
-        start: Span = self._take().get_span()
+        start_token: Token = self._take()
+        start: Span = start_token.get_span()
         target: Token = self._peek()
-        if target.get_kind() != TokenKind.STRING:
+        kind: TokenKind = target.get_kind()
+        if kind != TokenKind.STRING:
             raise self._error('Only include "logical/path.hocon" is supported; include modifiers are unsupported')
         self._take()
-        if (
-            not target.get_value()
-            or "://" in target.get_value()
-            or "*" in target.get_value()
-            or ("?" in target.get_value())
-        ):
+        name: str = target.get_value()
+        if not name or "://" in name or "*" in name or "?" in name:
             raise self._error(
                 "Include targets must be non-empty logical names without URL schemes or wildcards", target
             )
-        return Include(target.get_value(), self._span(start, target.get_span()))
+        target_span: Span = target.get_span()
+        span: Span = self._span(start, target_span)
+        return Include(name, span)
 
     def _assignment(self: Self, depth: int) -> Assignment:
         """
@@ -221,27 +268,39 @@ class Parser:
         :raises HoconSyntaxError: Invalid key, operator, or value.
         """
         token: Token = self._take()
+        kind: TokenKind = token.get_kind()
+        name: str = token.get_value()
+        key_span: Span = token.get_span()
+        identifier: Optional[re.Match] = self._IDENTIFIER.fullmatch(name)
         key: Key
-        if token.get_kind() == TokenKind.STRING:
-            key = Key(token.get_value(), True, token.get_span())
-        elif token.get_kind() == TokenKind.BARE and self._IDENTIFIER.fullmatch(token.get_value()):
-            key = Key(token.get_value(), False, token.get_span())
+        if kind == TokenKind.STRING:
+            key = Key(name, True, key_span)
+        elif kind == TokenKind.BARE and identifier is not None:
+            key = Key(name, False, key_span)
         else:
             raise self._error(
                 "Expected a quoted key or simple identifier; dotted assignment keys are unsupported", token
             )
         self._newlines()
         operator: Token = self._peek()
+        operator_kind: TokenKind = operator.get_kind()
         value: Value
-        if operator.get_kind() == TokenKind.LEFT_BRACE:
+        value_span: Span
+        span: Span
+        if operator_kind == TokenKind.LEFT_BRACE:
             value = self._value(depth)
-            return Assignment(key, "shorthand", value, self._span(key.get_span(), value.get_span()))
-        if operator.get_kind() not in (TokenKind.COLON, TokenKind.EQUALS, TokenKind.APPEND):
+            value_span = value.get_span()
+            span = self._span(key_span, value_span)
+            return Assignment(key, "shorthand", value, span)
+        if operator_kind not in (TokenKind.COLON, TokenKind.EQUALS, TokenKind.APPEND):
             raise self._error("Expected ':', '=', '+=', or '{' after the key")
         self._take()
         self._newlines()
         value = self._value(depth)
-        return Assignment(key, operator.get_value(), value, self._span(key.get_span(), value.get_span()))
+        value_span = value.get_span()
+        span = self._span(key_span, value_span)
+        operator_text: str = operator.get_value()
+        return Assignment(key, operator_text, value, span)
 
     def _array(self: Self, depth: int) -> Array:
         """
@@ -253,16 +312,29 @@ class Parser:
         :raises HoconSyntaxError: Malformed or unterminated array.
         """
         self._depth(depth)
-        start: Span = self._take().get_span()
+        start_token: Token = self._take()
+        start: Span = start_token.get_span()
         self._newlines()
-        elements: list[Value] = []
-        while self._peek().get_kind() != TokenKind.RIGHT_BRACKET:
-            if self._peek().get_kind() == TokenKind.EOF:
+        elements: List[Value] = []
+        token: Token
+        kind: TokenKind
+        element: Value
+        # Read one element for each pass until the closing bracket.
+        while True:
+            token = self._peek()
+            kind = token.get_kind()
+            if kind == TokenKind.RIGHT_BRACKET:
+                break
+            if kind == TokenKind.EOF:
                 raise self._error("Unterminated array; expected ']'")
-            elements.append(self._value(depth))
+            element = self._value(depth)
+            elements.append(element)
             self._separator(TokenKind.RIGHT_BRACKET)
-        end: Span = self._take().get_span()
-        return Array(tuple(elements), self._span(start, end))
+        end_token: Token = self._take()
+        end: Span = end_token.get_span()
+        span: Span = self._span(start, end)
+        ordered: List[Value] = list(elements)
+        return Array(ordered, span)
 
     def _value(self: Self, depth: int) -> Value:
         """
@@ -273,20 +345,51 @@ class Parser:
         :return: One value or a concatenation of adjacent values.
         :raises HoconSyntaxError: Missing or malformed value.
         """
-        if self._peek().get_kind() not in self._ATOMS:
+        token: Token = self._peek()
+        kind: TokenKind = token.get_kind()
+        if kind not in self._ATOMS:
             raise self._error("Expected a value")
-        parts: list[Value] = [self._atom(depth)]
-        separators: list[str] = []
-        while self._peek().get_kind() in self._ATOMS:
-            separators.append(
-                self.text[
-                    parts[-1].get_span().get_end().get_offset(): self._peek().get_span().get_start().get_offset()
-                ]
-            )
-            parts.append(self._atom(depth))
+        atom: Value = self._atom(depth)
+        parts: List[Value] = [atom]
+        separators: List[str] = []
+        gap: str
+        # Join one adjacent atom for each pass and keep the text between them.
+        while True:
+            token = self._peek()
+            kind = token.get_kind()
+            if kind not in self._ATOMS:
+                break
+            gap = self._gap(parts[-1], token)
+            separators.append(gap)
+            atom = self._atom(depth)
+            parts.append(atom)
         if len(parts) == 1:
             return parts[0]
-        return Concatenation(tuple(parts), tuple(separators), self._span(parts[0].get_span(), parts[-1].get_span()))
+        head: Value = parts[0]
+        tail: Value = parts[-1]
+        first: Span = head.get_span()
+        last: Span = tail.get_span()
+        span: Span = self._span(first, last)
+        ordered: List[Value] = list(parts)
+        gaps: List[str] = list(separators)
+        return Concatenation(ordered, gaps, span)
+
+    def _gap(self: Self, previous: Value, token: Token) -> str:
+        """
+        Return the exact source text between a parsed value and the next token.
+
+        :param self: This parser.
+        :param previous: Value that ends before the gap.
+        :param token: Token that starts after the gap.
+        :return: Original text that separates the two.
+        """
+        previous_span: Span = previous.get_span()
+        previous_end: Position = previous_span.get_end()
+        start_offset: int = previous_end.get_offset()
+        next_span: Span = token.get_span()
+        next_start: Position = next_span.get_start()
+        stop_offset: int = next_start.get_offset()
+        return self.text[start_offset: stop_offset]
 
     def _atom(self: Self, depth: int) -> Value:
         """
@@ -298,12 +401,13 @@ class Parser:
         :raises HoconSyntaxError: Malformed substitution, nested value, or numeric literal.
         """
         token: Token = self._peek()
-        if token.get_kind() == TokenKind.LEFT_BRACE:
+        kind: TokenKind = token.get_kind()
+        if kind == TokenKind.LEFT_BRACE:
             return self._object(depth + 1)
-        if token.get_kind() == TokenKind.LEFT_BRACKET:
+        if kind == TokenKind.LEFT_BRACKET:
             return self._array(depth + 1)
         self._take()
-        if token.get_kind() == TokenKind.SUBSTITUTION:
+        if kind == TokenKind.SUBSTITUTION:
             return self._reference(token)
         return self._primitive(token)
 
@@ -319,7 +423,8 @@ class Parser:
         :raises HoconSyntaxError: Malformed or unsupported syntax.
         :raises ValueError: The nesting limit is outside 1 through 128.
         """
-        return Parser(text, source_id=source_id, max_depth=max_depth).parse()
+        parser: Parser = Parser(text, source_id=source_id, max_depth=max_depth)
+        return parser.parse()
 
     def _reference(self: Self, token: Token) -> Substitution:
         """
@@ -330,17 +435,24 @@ class Parser:
         :return: Unresolved reference node.
         :raises HoconSyntaxError: The reference path uses unsupported syntax.
         """
-        optional: bool = token.get_value().startswith("?")
-        raw_path: str = token.get_value()[1:] if optional else token.get_value()
-        path: tuple[str, ...] = tuple(raw_path.strip().split("."))
+        value: str = token.get_value()
+        optional: bool = value.startswith("?")
+        raw_path: str = value
+        if optional:
+            raw_path = value[1:]
+        trimmed: str = raw_path.strip()
+        path: List[str] = trimmed.split(".")
         part: str
+        identifier: Optional[re.Match]
         # Validate each path segment before preserving the unresolved reference.
         for part in path:
-            if not self._IDENTIFIER.fullmatch(part):
+            identifier = self._IDENTIFIER.fullmatch(part)
+            if identifier is None:
                 raise self._error(
                     "Substitutions require a simple or dotted identifier; quoted paths are unsupported", token
                 )
-        return Substitution(path, optional, token.get_span())
+        span: Span = token.get_span()
+        return Substitution(path, optional, span)
 
     def _primitive(self: Self, token: Token) -> Literal:
         """
@@ -351,27 +463,52 @@ class Parser:
         :return: Typed literal node.
         :raises HoconSyntaxError: A numeric literal exceeds supported limits.
         """
-        if token.get_kind() in (TokenKind.STRING, TokenKind.MULTILINE_STRING):
-            return Literal(token.get_value(), str(token.get_kind()), token.get_raw(), token.get_span())
-        if token.get_value() in ("true", "false"):
-            return Literal(token.get_value() == "true", "boolean", token.get_raw(), token.get_span())
-        if token.get_value() == "null":
-            return Literal(None, "null", token.get_raw(), token.get_span())
-        if self._NUMBER.fullmatch(token.get_value()):
-            try:
-                is_float = False
-                character: str
-                # Decimal and exponent markers select floating-point conversion.
-                for character in ".eE":
-                    if character in token.get_value():
-                        is_float = True
-                number: int | float = float(token.get_value()) if is_float else int(token.get_value())
-            except ValueError as exc:
-                raise self._error("Numeric literal exceeds supported limits", token) from exc
-            if is_float and (not math.isfinite(number)):
-                raise self._error("Numeric literal is outside the finite float range", token)
-            return Literal(number, "number", token.get_raw(), token.get_span())
-        return Literal(token.get_value(), "bare", token.get_raw(), token.get_span())
+        kind: TokenKind = token.get_kind()
+        value: str = token.get_value()
+        raw: str = token.get_raw()
+        span: Span = token.get_span()
+        style: str = str(kind)
+        if kind in (TokenKind.STRING, TokenKind.MULTILINE_STRING):
+            return Literal(value, style, raw, span)
+        if value in ("true", "false"):
+            flag: bool = value == "true"
+            return Literal(flag, "boolean", raw, span)
+        if value == "null":
+            return Literal(None, "null", raw, span)
+        numeric: Optional[re.Match] = self._NUMBER.fullmatch(value)
+        if numeric is not None:
+            return self._number(token, value, raw, span)
+        return Literal(value, "bare", raw, span)
+
+    def _number(self: Self, token: Token, value: str, raw: str, span: Span) -> Literal:
+        """
+        Decode a numeric literal and reject values outside the supported range.
+
+        :param self: This parser.
+        :param token: Numeric token used to report the source location.
+        :param value: Decoded numeric spelling.
+        :param raw: Original source spelling.
+        :param span: Source range of the token.
+        :return: Numeric literal node.
+        :raises HoconSyntaxError: A numeric literal exceeds supported limits.
+        """
+        is_float: bool = False
+        number: Union[int, float] = 0
+        character: str
+        # Decimal and exponent markers select floating-point conversion.
+        for character in ".eE":
+            if character in value:
+                is_float = True
+        try:
+            if is_float:
+                number = float(value)
+            else:
+                number = int(value)
+        except ValueError as exc:
+            raise self._error("Numeric literal exceeds supported limits", token) from exc
+        if is_float and not math.isfinite(number):
+            raise self._error("Numeric literal is outside the finite float range", token)
+        return Literal(number, "number", raw, span)
 
 
 parse = Parser.from_text
