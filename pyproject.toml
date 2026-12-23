@@ -68,3 +68,11 @@ python_version = "3.12"
 # These libraries ship no type hints.
 module = ["boto3", "botocore.*", "objsize", "pyhocon", "pytz", "deprecated.*"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# These tests have type hints, so mypy examines their bodies. The tests walk the
+# syntax tree on purpose. Each walk gives one error for each member of a node
+# union. The other tests in this repo have no type hints, so mypy does not
+# examine their bodies.
+module = "tests.utils.hocon_parser.*"
+ignore_errors = true
